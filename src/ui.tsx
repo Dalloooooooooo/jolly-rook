@@ -280,7 +280,7 @@ export function MoveList({ moves, ply, onSelect, startPly = 0 }: { moves: ListMo
       return (
         <span className={`mv ${p === ply ? 'cur' : ''}`} onClick={() => onSelect(p)}>
           {info && (
-            <ClsIcon cls={m.cls!} size={17} />
+            <ClsIcon cls={m.cls!} size={16} />
           )}
           {figurine(m.san)}
         </span>
