@@ -1,0 +1,17 @@
+{
+  "name": "Palestra di scacchi",
+  "short_name": "Palestra",
+  "description": "Gioca, rivedi le partite e allenati sui tuoi errori",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#1f1e1b",
+  "theme_color": "#1f1e1b",
+  "lang": "it",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
