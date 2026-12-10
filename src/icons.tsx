@@ -2,23 +2,25 @@ import { createElement } from 'react';
 import type { Cls } from './db';
 import { CLS_INFO } from './chessutil';
 
-/** Marchio di Jolly Rook: una torre con la bandiera dei pirati (griglia 64×64) */
+/** Marchio di Jolly Rook: una torre con il teschio dei pirati (griglia 64×64) */
 export const MARK_PATHS = {
   rook: 'M19 14H26V18.5H29.5V14H34.5V18.5H38V14H45V24Q45 25.6 43.2 26.1L40.6 27L42 42.5H22L23.4 27L20.8 26.1Q19 25.6 19 24ZM20.5 44.5H43.5L45.6 48.5H18.4ZM16 50.5H48A2 2 0 0 1 50 52.5V55A2 2 0 0 1 48 57H16A2 2 0 0 1 14 55V52.5A2 2 0 0 1 16 50.5Z',
-  pole: 'M31.3 2.6H32.7V14H31.3ZM32 0.6A1.2 1.2 0 1 1 32 3A1.2 1.2 0 1 1 32 0.6Z',
-  flag: 'M33.6 2.8H50.5L46.8 7.2L50.5 11.6H33.6Z',
-  skull: 'M41.4 4.2a2.6 2.6 0 0 0-1.5 4.7v1.3h3v-1.3a2.6 2.6 0 0 0-1.5-4.7z',
+  skull: 'M32 27.4a5.2 5.2 0 0 0-3 9.45V39.3a1.1 1.1 0 0 0 1.1 1.1h3.8a1.1 1.1 0 0 0 1.1-1.1v-2.45A5.2 5.2 0 0 0 32 27.4z',
 };
 
 export function Mark({ size = 28, className }: { size?: number; className?: string }) {
   return (
     <svg className={className} width={size} height={size} viewBox="0 0 64 64" aria-hidden="true">
-      <path d={MARK_PATHS.rook} fill="currentColor" />
-      <path d={MARK_PATHS.pole} fill="currentColor" />
-      <path d={MARK_PATHS.flag} fill="currentColor" />
-      <path d={MARK_PATHS.skull} fill="var(--bg2)" />
-      <circle cx="40.4" cy="6.6" r="0.75" fill="currentColor" />
-      <circle cx="42.4" cy="6.6" r="0.75" fill="currentColor" />
+      <g transform="translate(0 -3.5)">
+        <path d={MARK_PATHS.rook} fill="currentColor" />
+        <path d={MARK_PATHS.skull} fill="var(--bg2)" />
+        <g fill="currentColor">
+          <circle cx="30.05" cy="32.5" r="1.45" />
+          <circle cx="33.95" cy="32.5" r="1.45" />
+          <path d="M32 34.3l.8 1.6h-1.6z" />
+          <path d="M31.05 38.1h.6v2.3h-.6zM32.35 38.1h.6v2.3h-.6z" />
+        </g>
+      </g>
     </svg>
   );
 }
