@@ -1,4 +1,4 @@
-# THEROOOK
+# THEROOOK!
 
 La mia palestra di scacchi personale, tutta nel browser: gioca contro un computer che si adatta a te e ti allena, rivedi le partite mossa per mossa, risolvi puzzle infiniti e ripassa i tuoi errori.
 

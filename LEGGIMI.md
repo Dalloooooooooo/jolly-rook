@@ -1,4 +1,4 @@
-# THEROOOK
+# THEROOOK!
 
 La tua versione personale di chess.com, tutta in locale.
 

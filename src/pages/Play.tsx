@@ -136,7 +136,7 @@ export default function Play() {
     const d = new Date();
     const tc = TCS.find((t) => t.id === opt.tc)!;
     g.setHeader('Event', 'Allenamento contro il computer');
-    g.setHeader('Site', 'THEROOOK');
+    g.setHeader('Site', 'THEROOOK!');
     g.setHeader('Date', `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, '0')}.${String(d.getDate()).padStart(2, '0')}`);
     g.setHeader('White', u === 'w' ? me : bot);
     g.setHeader('Black', u === 'b' ? me : bot);
