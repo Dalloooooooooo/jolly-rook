@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { ArrowLeft, ArrowUpDown, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, Cpu } from 'lucide-react';
 import { ClsIcon, PieceIcon } from '../icons';
+import { raccontaMossa } from '../racconto';
 import { Chess } from 'chess.js';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db, type Color, type MoveAnalysis, type Score } from '../db';
@@ -364,7 +365,8 @@ export default function Review({ id, initialPly, fen: initialFen }: { id?: numbe
                 <li key={m.ply} onClick={() => jump(m.ply)}>
                   <ClsIcon cls={m.cls} />
                   <span>
-                    <b>{Math.ceil(m.ply / 2)}{m.color === 'w' ? '.' : '…'} {figurine(m.san)}</b> — {m.explain}
+                    <b>{Math.ceil(m.ply / 2)}ª mossa · {CLS_INFO[m.cls].nome}</b>
+                    <span className="moment-text">{raccontaMossa(m, userColor)}</span>
                   </span>
                 </li>
               ))}

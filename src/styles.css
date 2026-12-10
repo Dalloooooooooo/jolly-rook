@@ -278,6 +278,8 @@ cg-board square.check { background: radial-gradient(ellipse at center, rgba(255,
 .moments li { display: flex; gap: 10px; cursor: pointer; font-size: 13.5px; align-items: flex-start; padding: 8px; border-radius: 9px; color: var(--text2); }
 .moments li:hover { background: var(--panel2); }
 .moments .clsicon { margin-top: 1px; }
+.moments b { display: block; color: var(--text); margin-bottom: 2px; }
+.moment-text { display: block; line-height: 1.5; }
 
 /* ---------- puzzle ---------- */
 .streak { font-weight: 800; font-size: 18px; display: inline-flex; align-items: center; gap: 6px; color: var(--orange); }
