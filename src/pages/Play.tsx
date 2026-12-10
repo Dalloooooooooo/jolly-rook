@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Bot, Flag, Handshake, Lightbulb, RotateCcw, ShieldAlert, Shuffle, Undo2, UserRound } from 'lucide-react';
+import { Bot, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, Flag, Handshake, Lightbulb, RotateCcw, ShieldAlert, Shuffle, Undo2, UserRound } from 'lucide-react';
 import { ClsIcon, PieceIcon } from '../icons';
 import { Chess, type Move } from 'chess.js';
 import { useLiveQuery } from 'dexie-react-hooks';
@@ -12,6 +12,8 @@ import {
   CLS_INFO, conArticolo, detectOpening, explain, figurine, lineSwing, mateFor, material, other, OPENINGS, openingFamily,
   sanOf, tryMove, winFor,
 } from '../chessutil';
+import { CapitanoCard, fattiPosizione, ultimeMosse, valutazione, type Commento } from '../capitano';
+import { descriviMossa } from '../racconto';
 import { arrow, Board, EvalBar, fmtClock, go, MoveList, playSound, soundFor, useInterval, useRoute, useSettings, type DrawShape } from '../ui';
 
 const TCS = [
@@ -49,6 +51,10 @@ export default function Play() {
   const [opening, setOpening] = useState('');
   const [showEval, setShowEval] = useState(false);
   const [confirmResign, setConfirmResign] = useState(false);
+  const [commento, setCommento] = useState<Commento | null>(null);
+  const [partitaN, setPartitaN] = useState(0);
+  const [vista, setVista] = useState<number | null>(null); // semimossa che stai guardando (null = posizione attuale)
+  const mosseUtente = useRef(0);
 
   const R = useRef({ uc: 'w' as Color, elo: 1200, phase: 'setup', coach: true, style: null as BotStyle | null, forced: null as string | null, inc: 0, takebacks: 0, hints: 0, gen: 0, pos: null as { fen: string; lines: Line[] } | null });
   const msgId = useRef(0);
@@ -129,7 +135,7 @@ export default function Play() {
     const d = new Date();
     const tc = TCS.find((t) => t.id === opt.tc)!;
     g.setHeader('Event', 'Allenamento contro il computer');
-    g.setHeader('Site', 'Jolly Rook');
+    g.setHeader('Site', 'THEROOOOOK');
     g.setHeader('Date', `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, '0')}.${String(d.getDate()).padStart(2, '0')}`);
     g.setHeader('White', u === 'w' ? me : bot);
     g.setHeader('Black', u === 'b' ? me : bot);
@@ -148,6 +154,8 @@ export default function Play() {
     const r = await updateRating('play', R.current.elo, userScore);
     if (settings.autoAnalyze) queue.add([id], true);
     setResult({ result: res, reason, gameId: id, delta: r.delta });
+    const esito = res === '1/2-1/2' ? 'patta' : (res === '1-0') === (R.current.uc === 'w') ? "l'allievo ha vinto" : "l'allievo ha perso";
+    setCommento({ key: `fine-${R.current.gen}`, prompt: `La partita è finita: ${esito} (${reason}). Saluta l'allievo con una frase sul risultato e un consiglio per la prossima partita.` });
   }
 
   async function analyseUserTurn() {
@@ -172,6 +180,50 @@ export default function Play() {
     if (choice.source === 'libro' && choice.opening && R.current.coach) say('info', `Il computer segue la teoria: ${choice.opening}.`);
     if (checkOver()) return;
     analyseUserTurn();
+  }
+
+  /** l'insegnante commenta (solo le mosse interessanti, per non parlare troppo) */
+  async function commentaMossa(o: { fenBefore: string; fenAfter: string; m: Move; bl: Line[] | null; al: Line[] | null; inSospeso: boolean; gen: number }) {
+    if (!settings.aiOn) return;
+    const eng = getEngine('analisi');
+    const bl = o.bl ?? (await eng.analyse(o.fenBefore, { depth: 11 }));
+    const al = o.al ?? (await eng.analyse(o.fenAfter, { depth: 11 }));
+    if (o.gen !== R.current.gen) return;
+    const u = R.current.uc;
+    const eb = bl[0]?.score, ea = al[0]?.score, best = bl[0]?.pv[0];
+    if (!eb || !ea || !best) return;
+    const uci = o.m.from + o.m.to + (o.m.promotion ?? '');
+    const loss = Math.max(0, winFor(eb, u) - winFor(ea, u));
+    const n = ++mosseUtente.current;
+    const migliore = best === uci;
+    const notevole = loss >= 5 || !!o.m.captured || o.m.san.includes('+') || n === 1 || n % 4 === 0 || (migliore && Math.random() < 0.35);
+    if (!notevole) return;
+    const giudizio = migliore ? 'la mossa migliore' : loss < 2 ? 'buona, quasi come la migliore' : loss < 5 ? 'accettabile' : loss < 10 ? "un'imprecisione" : loss < 20 ? 'un errore' : 'un grave errore (svarione)';
+    const fatti = [
+      `L'allievo ha appena giocato: ${descriviMossa(o.fenBefore, uci, 'lui')}.`,
+      `Giudizio del motore su questa mossa: ${giudizio}.`,
+      !migliore && loss >= 5 && !o.inSospeso ? `Era meglio: ${descriviMossa(o.fenBefore, best, 'lui')}.` : '',
+      loss >= 10 && al[0]?.pv[0] ? `Ora l'avversario può rispondere così: ${descriviMossa(o.fenAfter, al[0].pv[0], 'lui')}.` : '',
+      `Prima della mossa la posizione dell'allievo era ${valutazione(eb, u)}, ora è ${valutazione(ea, u)}.`,
+      o.inSospeso ? "L'allievo ora può riprovare la mossa: NON dirgli quale mossa era migliore, dagli solo un indizio su cosa guardare." : '',
+    ].filter(Boolean).join('\n');
+    setCommento({ key: `${o.gen}-${o.fenAfter}`, prompt: `${fatti}\n\nCommenta in una o due frasi la mossa dell'allievo.` });
+  }
+
+  function contestoPartita() {
+    const g = game.current;
+    const u = R.current.uc;
+    const pe = R.current.pos?.fen === g.fen() ? R.current.pos.lines : null;
+    const sans = g.history();
+    return [
+      `L'allievo gioca col ${u === 'w' ? 'Bianco' : 'Nero'} contro il computer (forza circa ${R.current.elo}).`,
+      opening ? `Apertura: ${opening}.` : '',
+      sans.length ? `Ultime mosse: ${ultimeMosse(sans, u, 4)}.` : 'La partita non è ancora iniziata.',
+      `Tocca ${g.turn() === u ? "all'allievo" : "all'avversario"}.`,
+      pe?.[0] ? `Valutazione del motore: posizione ${valutazione(pe[0].score, u)} per l'allievo.` : '',
+      pe?.[0]?.pv[0] && g.turn() === u ? `Mossa migliore secondo il motore (rivelala solo se l'allievo la chiede esplicitamente): ${descriviMossa(g.fen(), pe[0].pv[0], 'lui')}.` : '',
+      ...fattiPosizione(g.fen(), u, sans.length),
+    ].filter(Boolean).join('\n');
   }
 
   async function onUserMove(uci: string) {
@@ -203,13 +255,15 @@ export default function Play() {
           const cls: Cls = loss >= 20 ? 'svarione' : 'errore';
           const ex = explain({ san: m.san, color: u, cls, fenBefore, fenAfter: g.fen(), bestSan: sanOf(fenBefore, best), pv: bl[0].pv, replyPv: al[0]?.pv ?? [], evalBefore: eb, evalAfter: ea });
           setPending({ text: ex.text, cls, best, reply: al[0]?.pv[0] });
+          commentaMossa({ fenBefore, fenAfter: g.fen(), m, bl, al, inSospeso: true, gen });
           if (al[0]?.pv[0]) setShapes([arrow(al[0].pv[0], 'red')]);
           playSound('ko', settings.sound);
           return;
         }
         if (best === uci && Math.random() < 0.3) say('ok', `${figurine(m.san)}: la mossa migliore.`);
+        commentaMossa({ fenBefore, fenAfter: g.fen(), m, bl, al, inSospeso: false, gen });
       }
-    }
+    } else commentaMossa({ fenBefore, fenAfter: g.fen(), m, bl: before, al: null, inSospeso: false, gen });
     botTurn();
   }
 
@@ -238,6 +292,10 @@ export default function Play() {
     setOpening('');
     setClock(tc.base ? { w: tc.base, b: tc.base } : null);
     setMsgs([]);
+    setVista(null);
+    setCommento(null);
+    setPartitaN((n) => n + 1);
+    mosseUtente.current = 0;
     getEngine('gioco').newGame();
     setPhase('playing');
     const extra: string[] = [];
@@ -347,8 +405,37 @@ export default function Play() {
 
   // ---------- vista ----------
   const orientation = uc === 'w' ? 'white' : 'black';
-  const hist = game.current.history();
-  const mat = material(fen);
+  const verbose = game.current.history({ verbose: true });
+  const hist = verbose.map((m) => m.san);
+  const nPly = hist.length;
+  const vPly = vista !== null && vista < nPly ? vista : nPly; // semimossa mostrata
+  const inVista = vPly < nPly;
+  const shownFen = inVista ? (vPly === 0 ? verbose[0].before : verbose[vPly - 1].after) : fen;
+  const shownLast: [string, string] | null = inVista ? (vPly > 0 ? [verbose[vPly - 1].from, verbose[vPly - 1].to] : null) : lastMove;
+  const vai = (p: number) => setVista(p >= nPly ? null : Math.max(0, p));
+  const R2 = useRef({ vPly, nPly, phase });
+  R2.current = { vPly, nPly, phase };
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const t = e.target as HTMLElement;
+      if (R2.current.phase === 'setup' || t.tagName === 'INPUT' || t.tagName === 'TEXTAREA') return;
+      const { vPly: v, nPly: n } = R2.current;
+      const to = e.key === 'ArrowLeft' ? v - 1 : e.key === 'ArrowRight' ? v + 1 : e.key === 'ArrowUp' ? 0 : e.key === 'ArrowDown' ? n : null;
+      if (to === null) return;
+      e.preventDefault();
+      setVista(to >= n ? null : Math.max(0, to));
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+  // pezzi catturati da ciascun colore fino alla mossa mostrata
+  const presi: Record<Color, string[]> = { w: [], b: [] };
+  verbose.slice(0, vPly).forEach((m) => {
+    if (m.captured) presi[m.color as Color].push(m.captured);
+  });
+  const ORD = 'qrbnp';
+  (['w', 'b'] as Color[]).forEach((c) => presi[c].sort((a, b) => ORD.indexOf(a) - ORD.indexOf(b)));
+  const mat = material(shownFen);
   const diff = mat.w - mat.b;
   const oppColor = other(uc);
   const strip = (c: Color, top: boolean) => {
@@ -361,8 +448,17 @@ export default function Play() {
         <div className={`avatar ${c === uc ? 'me' : 'bot'}`}>{c === uc ? <UserRound size={20} /> : <Bot size={20} />}</div>
         <div className="pname">
           {name} <span className="muted">({phase === 'setup' && c !== uc ? '?' : elo})</span>
-          {adv > 0 && <span className="adv">+{adv}</span>}
           {c !== uc && busy === 'bot' && <span className="thinking">sta pensando…</span>}
+          {(presi[c].length > 0 || adv > 0) && (
+            <span className="captured" title="Pezzi catturati">
+              {presi[c].map((p, i) => (
+                <span key={i} className={`cap-p ${i > 0 && presi[c][i - 1] === p ? 'stack' : ''}`}>
+                  <PieceIcon piece={p as 'p'} color={other(c)} size={18} />
+                </span>
+              ))}
+              {adv > 0 && <span className="adv">+{adv}</span>}
+            </span>
+          )}
         </div>
         {clock && <div className={`clock ${active ? 'on' : ''} ${clock[c] < 20 ? 'low' : ''}`}>{fmtClock(clock[c])}</div>}
       </div>
@@ -375,9 +471,17 @@ export default function Play() {
         {strip(oppColor, true)}
         <div className="board-row">
           {showEval && phase !== 'setup' && <EvalBar score={posEval?.lines[0]?.score ?? { cp: 0 }} orientation={orientation} />}
-          <Board fen={fen} orientation={orientation} movable={phase === 'playing' && !pending ? orientation : null} lastMove={lastMove} shapes={shapes} onMove={onUserMove} />
+          <Board fen={shownFen} orientation={orientation} movable={phase === 'playing' && !pending && !inVista ? orientation : null} lastMove={shownLast} shapes={inVista ? [] : shapes} onMove={onUserMove} />
         </div>
         {strip(uc, false)}
+        {phase !== 'setup' && (
+          <div className={`navbar ${inVista ? 'in-vista' : ''}`}>
+            <button className="btn" onClick={() => vai(0)} disabled={vPly === 0} aria-label="Inizio"><ChevronsLeft size={20} /></button>
+            <button className="btn" onClick={() => vai(vPly - 1)} disabled={vPly === 0} aria-label="Indietro"><ChevronLeft size={20} /></button>
+            <button className="btn" onClick={() => vai(vPly + 1)} disabled={!inVista} aria-label="Avanti"><ChevronRight size={20} /></button>
+            <button className={`btn ${inVista ? 'primary' : ''}`} onClick={() => vai(nPly)} disabled={!inVista} aria-label="Posizione attuale"><ChevronsRight size={20} />{inVista && ' Torna alla partita'}</button>
+          </div>
+        )}
       </div>
 
       <aside className="panel">
@@ -488,7 +592,15 @@ export default function Play() {
               ))}
             </div>
 
-            <MoveList moves={hist.map((san) => ({ san }))} ply={hist.length} onSelect={() => {}} />
+            <CapitanoCard
+              key={partitaN}
+              contesto={contestoPartita}
+              commento={commento}
+              suggerimenti={phase === 'playing' ? ['Come sto messo?', "Cosa vuole fare l'avversario?", 'Che piano seguo?'] : ['Dove ho sbagliato?']}
+              vuoto="L’insegnante commenterà le tue mosse. Puoi anche fargli domande."
+            />
+
+            <MoveList moves={hist.map((san) => ({ san }))} ply={vPly} onSelect={vai} />
 
             {phase === 'playing' && (
               <div className="toolbar">

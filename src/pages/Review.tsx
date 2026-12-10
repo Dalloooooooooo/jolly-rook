@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { ArrowLeft, ArrowUpDown, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, Cpu } from 'lucide-react';
 import { ClsIcon, PieceIcon } from '../icons';
 import { raccontaMossa } from '../racconto';
+import { CapitanoCard, fattiPosizione, valutazione, type Commento } from '../capitano';
 import { Chess } from 'chess.js';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db, type Color, type MoveAnalysis, type Score } from '../db';
@@ -209,6 +210,29 @@ export default function Review({ id, initialPly, fen: initialFen }: { id?: numbe
     return c;
   }, [an]);
   const keyMoments = (an?.moves ?? []).filter((m) => (isSerious(m.cls) || m.cls === 'brillante' || m.cls === 'grande') && (!userColor || m.color === userColor));
+  const io: Color = userColor ?? cur?.color ?? 'w';
+  const nomeMossa = (m: MoveAnalysis) => `${Math.ceil(m.ply / 2)}ª mossa del ${m.color === 'w' ? 'Bianco' : 'Nero'}`;
+  const contestoRevisione = () => {
+    if (!an) return '';
+    const g = game ?? null;
+    const righe = [
+      g ? `Partita: ${g.white} (Bianco) contro ${g.black} (Nero), risultato ${g.result}${g.opening ? `, apertura ${g.opening}` : ''}.` : '',
+      userColor ? `L'allievo giocava col ${userColor === 'w' ? 'Bianco' : 'Nero'}; precisione ${Math.round(an.accuracy[userColor])}%, avversario ${Math.round(an.accuracy[userColor === 'w' ? 'b' : 'w'])}%.` : '',
+      keyMoments.length ? `Momenti chiave:\n${keyMoments.slice(0, 5).map((m) => `- ${nomeMossa(m)} (${CLS_INFO[m.cls].nome.toLowerCase()}): ${raccontaMossa(m, userColor)}`).join('\n')}` : "Nessun errore grave dell'allievo in questa partita.",
+    ];
+    if (cur) {
+      righe.push(
+        `Mossa che l'allievo sta guardando ora: ${nomeMossa(cur)}, giudicata "${CLS_INFO[cur.cls].nome.toLowerCase()}". ${raccontaMossa(cur, userColor)}`,
+        `Dopo questa mossa la posizione ${userColor ? "dell'allievo" : 'del Bianco'} è ${valutazione(cur.evalAfter, userColor ?? 'w')}.`,
+        ...fattiPosizione(cur.fenAfter, io, cur.ply),
+      );
+    }
+    return righe.filter(Boolean).join('\n');
+  };
+  const commentoRevisione: Commento | null =
+    cur && keyMoments.includes(cur)
+      ? { key: `${game?.id}-${cur.ply}`, prompt: `Spiega all'allievo, in due o tre frasi, cosa è successo in questa mossa (${nomeMossa(cur)}) e quale principio ricordare.` }
+      : null;
 
   const strip = (c: Color) => {
     const name = c === 'w' ? game?.white ?? 'Bianco' : game?.black ?? 'Nero';
@@ -356,6 +380,16 @@ export default function Review({ id, initialPly, fen: initialFen }: { id?: numbe
         )}
 
         {moves.length > 0 && <MoveList moves={moves.map((m, i) => ({ san: m.san, cls: an?.moves[i]?.cls }))} ply={variation ? variation.from : ply} onSelect={jump} />}
+
+        {an && !retryMove && (
+          <CapitanoCard
+            key={game?.id ?? 'pgn'}
+            contesto={contestoRevisione}
+            commento={commentoRevisione}
+            suggerimenti={cur ? ['Raccontami la partita', 'Perché questa mossa?', 'Cosa devo imparare qui?'] : ['Raccontami la partita', 'Qual è stato il mio errore più grave?']}
+            vuoto="Chiedimi della partita: l’insegnante ti spiega cosa è successo e perché."
+          />
+        )}
 
         {keyMoments.length > 0 && !retryMove && (
           <div className="card">

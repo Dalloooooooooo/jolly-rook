@@ -135,6 +135,8 @@ export interface Settings {
   coach: boolean;
   showEvalInPlay: boolean;
   autoAnalyze: boolean;
+  aiOn: boolean;
+  aiModel: string;
 }
 export const defaultSettings: Settings = {
   chesscomUser: '',
@@ -145,12 +147,14 @@ export const defaultSettings: Settings = {
   coach: true,
   showEvalInPlay: false,
   autoAnalyze: true,
+  aiOn: false,
+  aiModel: typeof navigator !== 'undefined' && /iPhone|iPad|Android|Mobi/i.test(navigator.userAgent) ? 'gemma3-1b-it-q4f16_1-MLC' : 'gemma-4-E2B-it-q4f16_1-MLC',
 };
 
 export async function getSettings(): Promise<Settings> {
   const row = await db.kv.get('settings');
   const v = { ...((row?.value as Partial<Settings> & { temaV2?: boolean }) || {}) };
-  // Jolly Rook: la scacchiera passa all'azzurro anche per chi aveva salvato il vecchio verde
+  // THEROOOOOK: la scacchiera passa all'azzurro anche per chi aveva salvato il vecchio verde
   if (!v.temaV2 && v.boardTheme === 'verde') v.boardTheme = 'azzurro';
   return { ...defaultSettings, ...v };
 }

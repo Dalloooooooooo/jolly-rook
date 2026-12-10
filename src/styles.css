@@ -1,5 +1,5 @@
 /* =========================================================
-   Jolly Rook — mare di notte, ottone e scacchiera azzurra
+   THEROOOOOK — mare di notte, ottone e scacchiera azzurra
    ========================================================= */
 :root {
   --bg: #0b131d;
@@ -400,3 +400,38 @@ ul.plain.good li::marker { color: var(--green); }
 /* tocchi */
 .cg-wrap { touch-action: none; }
 button, .btn, .chip, .mv, .tile { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+
+/* ---------- insegnante AI (locale) ---------- */
+.capitano { background: linear-gradient(160deg, #182c42, var(--panel2) 60%); border: 1px solid #2b4763; border-radius: 14px; padding: 12px 13px; margin: 4px 0 8px; }
+.cap-head { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+.cap-head b { font-family: var(--display); font-size: 16px; font-weight: 600; }
+.cap-avatar { width: 34px; height: 34px; border-radius: 50%; background: #0e1b29; border: 1px solid rgba(227, 176, 75, 0.45); display: grid; place-items: center; color: var(--gold); flex: none; }
+
+.cap-off { margin: 2px 0 2px; }
+.cap-bolle { display: flex; flex-direction: column; gap: 6px; max-height: 260px; overflow: auto; padding: 2px; }
+.cap-bolla { padding: 9px 12px; border-radius: 13px; font-size: 14px; line-height: 1.5; max-width: 92%; white-space: pre-wrap; }
+.cap-bolla.assistant { background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.07); border-top-left-radius: 4px; align-self: flex-start; color: var(--text); }
+.cap-bolla.user { background: rgba(227, 176, 75, 0.16); border: 1px solid rgba(227, 176, 75, 0.3); border-top-right-radius: 4px; align-self: flex-end; color: #f6e4bd; }
+.cap-dots { display: inline-flex; gap: 4px; padding: 4px 0; }
+.cap-dots i { width: 6px; height: 6px; border-radius: 50%; background: var(--muted); animation: pulse 1s infinite; }
+.cap-dots i:nth-child(2) { animation-delay: 0.2s; }
+.cap-dots i:nth-child(3) { animation-delay: 0.4s; }
+.cap-input { display: flex; gap: 6px; margin-top: 8px; }
+.cap-input input { flex: 1; min-width: 0; }
+.capitano .chips { margin: 8px 0 0; }
+.ai-models { display: flex; flex-direction: column; gap: 8px; margin: 10px 0; }
+.ai-model { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 11px; border: 1px solid var(--line2); background: var(--inset); cursor: pointer; }
+.ai-model.on { border-color: var(--gold); background: rgba(227, 176, 75, 0.08); }
+.ai-model input { accent-color: var(--gold); }
+.ai-model .peso { margin-left: auto; color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+/* pezzi catturati */
+.captured { flex-basis: 100%; display: flex; align-items: center; min-height: 18px; margin-top: -2px; }
+.captured .cap-p { display: inline-flex; margin-right: -3px; }
+.captured .cap-p.stack { margin-left: -9px; }
+.captured .cap-p .pieceico { width: 18px; height: 18px; }
+.captured .adv { margin-left: 8px; }
+.board-col > .navbar { margin-top: 6px; }
+.navbar.in-vista .btn.primary { flex: 2.2; }
+.captured .cap-p .pieceico { width: 20px; height: 20px; }
+.captured .pieceico piece.black { filter: drop-shadow(0 0 0.6px rgba(255, 255, 255, 0.9)) drop-shadow(0 0 1.4px rgba(255, 255, 255, 0.45)); }

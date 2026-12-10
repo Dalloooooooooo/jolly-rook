@@ -1,5 +1,6 @@
-import { useMemo, useRef, useState } from 'react';
-import { Microscope, Puzzle, Repeat, Swords } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Download, Microscope, Puzzle, Repeat, Swords, Trash2 } from 'lucide-react';
+import { AI_MODELS, aiCached, aiDelete, aiLoad, aiSupported, useAi } from '../ai';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db, exportAll, getRating, importAll, saveSettings, type Settings as S } from '../db';
 import { computeProfile } from '../profile';
@@ -160,6 +161,7 @@ export function Settings() {
         <label className="check"><input type="checkbox" checked={s.autoAnalyze} onChange={(e) => set({ autoAnalyze: e.target.checked })} /> Analizza in automatico le partite nuove</label>
         <label className="check"><input type="checkbox" checked={s.showEvalInPlay} onChange={(e) => set({ showEvalInPlay: e.target.checked })} /> Mostra la valutazione mentre giochi</label>
       </div>
+      <AiSettings />
       <div className="card">
         <b>Dati</b>
         <p className="muted small">Tutto resta nel browser di questo computer. Fai un backup ogni tanto.</p>
@@ -172,6 +174,68 @@ export function Settings() {
         {msg && <div className="status">{msg}</div>}
       </div>
       <p className="muted tiny">Motore: Stockfish 19 (GPL) · Puzzle: database Lichess (CC0) · Scacchiera: chessground (GPL).</p>
+    </div>
+  );
+}
+
+function AiSettings() {
+  const s = useSettings();
+  const ai = useAi();
+  const [cached, setCached] = useState<Record<string, boolean>>({});
+  const refresh = () => Promise.all(AI_MODELS.map(async (m) => [m.id, await aiCached(m.id)] as const)).then((r) => setCached(Object.fromEntries(r)));
+  useEffect(() => {
+    refresh();
+  }, [ai.phase]);
+  const supported = aiSupported();
+  const attiva = async () => {
+    await saveSettings({ aiOn: true });
+    aiLoad(s.aiModel).then(refresh, () => {});
+  };
+  return (
+    <div className="card">
+      <b>Insegnante AI</b>
+      <p className="small muted" style={{ marginTop: 0 }}>
+        Un modello linguistico che gira sul tuo dispositivo (WebGPU): commenta le tue mosse mentre giochi e risponde alle domande in revisione.
+        Niente chiavi né costi; si scarica una volta e resta nel browser. Le mosse le calcola sempre Stockfish: l’insegnante te le spiega.
+      </p>
+      {!supported && <p className="small err">Questo browser non supporta WebGPU. Su iPhone serve iOS 26 o successivo (Safari); sul Mac Safari o Chrome aggiornati.</p>}
+      <div className="ai-models">
+        {AI_MODELS.map((m) => (
+          <label key={m.id} className={`ai-model ${s.aiModel === m.id ? 'on' : ''}`}>
+            <input type="radio" name="aimodel" checked={s.aiModel === m.id} onChange={() => { saveSettings({ aiModel: m.id }); if (s.aiOn) aiLoad(m.id).then(refresh, () => {}); }} />
+            <div>
+              <b>{m.nome}</b>
+              <div className="tiny muted">{m.nota}{cached[m.id] ? ' · già scaricato' : ''}</div>
+            </div>
+            <span className="peso">{m.peso}</span>
+          </label>
+        ))}
+      </div>
+      {ai.phase === 'carico' && (
+        <>
+          <div className="progress"><span style={{ width: `${Math.round(ai.progress * 100)}%` }} /></div>
+          <div className="small muted">{ai.text}</div>
+        </>
+      )}
+      {ai.phase === 'errore' && <p className="small err">{ai.text}</p>}
+      <div className="row gap">
+        {!s.aiOn ? (
+          <button className="btn primary" disabled={!supported} onClick={attiva}>
+            <Download size={16} /> {cached[s.aiModel] ? 'Attiva l’insegnante' : 'Scarica e attiva'}
+          </button>
+        ) : (
+          <>
+            {ai.phase !== 'carico' && (ai.phase !== 'pronto' || ai.model !== s.aiModel) && <button className="btn primary" onClick={() => aiLoad(s.aiModel).then(refresh, () => {})}><Download size={16} /> Carica il modello</button>}
+            {ai.phase === 'pronto' && ai.model === s.aiModel && <span className="small pos">L’insegnante è pronto ({AI_MODELS.find((m) => m.id === ai.model)?.nome}).</span>}
+            <button className="btn ghost" onClick={() => saveSettings({ aiOn: false })}>Disattiva</button>
+          </>
+        )}
+        {cached[s.aiModel] && (
+          <button className="btn ghost" onClick={() => aiDelete(s.aiModel).then(refresh)}>
+            <Trash2 size={15} /> Elimina il modello
+          </button>
+        )}
+      </div>
     </div>
   );
 }

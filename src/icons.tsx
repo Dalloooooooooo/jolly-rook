@@ -2,7 +2,7 @@ import { createElement } from 'react';
 import type { Cls } from './db';
 import { CLS_INFO } from './chessutil';
 
-/** Marchio di Jolly Rook: una torre con il teschio dei pirati (griglia 64×64) */
+/** Marchio di THEROOOOOK: una torre con il teschio dei pirati (griglia 64×64) */
 export const MARK_PATHS = {
   rook: 'M19 14H26V18.5H29.5V14H34.5V18.5H38V14H45V24Q45 25.6 43.2 26.1L40.6 27L42 42.5H22L23.4 27L20.8 26.1Q19 25.6 19 24ZM20.5 44.5H43.5L45.6 48.5H18.4ZM16 50.5H48A2 2 0 0 1 50 52.5V55A2 2 0 0 1 48 57H16A2 2 0 0 1 14 55V52.5A2 2 0 0 1 16 50.5Z',
   skull: 'M32 27.4a5.2 5.2 0 0 0-3 9.45V39.3a1.1 1.1 0 0 0 1.1 1.1h3.8a1.1 1.1 0 0 0 1.1-1.1v-2.45A5.2 5.2 0 0 0 32 27.4z',
@@ -30,7 +30,7 @@ export function Logo({ big }: { big?: boolean }) {
     <span className={`brand ${big ? 'big' : ''}`}>
       <Mark size={big ? 34 : 28} className="brand-mark" />
       <span className="brand-name">
-        Jolly <em>Rook</em>
+        THE<em>ROOOOOK</em>
       </span>
     </span>
   );
