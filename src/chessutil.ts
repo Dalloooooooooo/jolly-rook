@@ -73,7 +73,7 @@ export function uciLineToSan(fen: string, ucis: string[], max = 99): string[] {
 export function sanOf(fen: string, uci: string) {
   return uciLineToSan(fen, [uci], 1)[0] ?? uci;
 }
-const FIG: Record<string, string> = { K: '♚', Q: '♛', R: '♜', B: '♝', N: '♞' };
+const FIG: Record<string, string> = { K: '♚\uFE0E', Q: '♛\uFE0E', R: '♜\uFE0E', B: '♝\uFE0E', N: '♞\uFE0E' };
 export const figurine = (san: string) => san.replace(/^[KQRBN]|=[QRBN]/g, (x) => (x[0] === '=' ? '=' + FIG[x[1]] : FIG[x]));
 
 /** "12. ♞f3 ♝e7 13. …" a partire dal FEN */
@@ -228,13 +228,13 @@ export function classify(x: ClassifyIn): Cls {
 export const CLS_INFO: Record<Cls, { nome: string; colore: string; simbolo: string }> = {
   brillante: { nome: 'Brillante', colore: '#26c2a3', simbolo: '!!' },
   grande: { nome: 'Grande mossa', colore: '#5c8bb0', simbolo: '!' },
-  migliore: { nome: 'Migliore', colore: '#81b64c', simbolo: '★' },
-  ottima: { nome: 'Ottima', colore: '#96bc4b', simbolo: '👍' },
-  buona: { nome: 'Buona', colore: '#95af8a', simbolo: '✓' },
-  libro: { nome: 'Teoria', colore: '#a88865', simbolo: '📖' },
+  migliore: { nome: 'Migliore', colore: '#81b64c', simbolo: '' },
+  ottima: { nome: 'Ottima', colore: '#96bc4b', simbolo: '' },
+  buona: { nome: 'Buona', colore: '#95af8a', simbolo: '' },
+  libro: { nome: 'Teoria', colore: '#a88865', simbolo: '' },
   imprecisione: { nome: 'Imprecisione', colore: '#f7c631', simbolo: '?!' },
   errore: { nome: 'Errore', colore: '#ffa459', simbolo: '?' },
-  mancata: { nome: 'Occasione mancata', colore: '#ff7769', simbolo: '✕' },
+  mancata: { nome: 'Occasione mancata', colore: '#ff7769', simbolo: '' },
   svarione: { nome: 'Svarione', colore: '#fa412d', simbolo: '??' },
 };
 export const CLS_ORDER: Cls[] = ['brillante', 'grande', 'migliore', 'ottima', 'buona', 'libro', 'imprecisione', 'errore', 'mancata', 'svarione'];

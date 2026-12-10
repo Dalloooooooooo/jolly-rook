@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
+import { ArrowLeft, ArrowUpDown, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, Cpu } from 'lucide-react';
+import { ClsIcon, PieceIcon } from '../icons';
 import { Chess } from 'chess.js';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db, type Color, type MoveAnalysis, type Score } from '../db';
@@ -212,7 +214,7 @@ export default function Review({ id, initialPly, fen: initialFen }: { id?: numbe
     const elo = c === 'w' ? game?.whiteElo : game?.blackElo;
     return (
       <div className="player">
-        <div className="avatar">{c === 'w' ? '♔' : '♚'}</div>
+        <div className="avatar"><PieceIcon piece="k" color={c} size={26} /></div>
         <div className="pname">
           {name} {elo ? <span className="muted">({elo})</span> : null}
           {userColor === c && <span className="tag">tu</span>}
@@ -240,12 +242,12 @@ export default function Review({ id, initialPly, fen: initialFen }: { id?: numbe
         </div>
         {strip(topColor === 'w' ? 'b' : 'w')}
         <div className="navbar">
-          <button className="btn" onClick={() => jump(0)}>⏮</button>
-          <button className="btn" onClick={() => step(-1)}>◀</button>
-          <button className="btn" onClick={() => step(1)}>▶</button>
-          <button className="btn" onClick={() => jump(moves.length)}>⏭</button>
-          <button className="btn" onClick={() => setFlip(!flip)} title="Gira la scacchiera">⇅</button>
-          <button className={`btn ${engineOn ? 'on' : ''}`} onClick={() => setEngineOn(!engineOn)}>⚙ Motore</button>
+          <button className="btn" onClick={() => jump(0)} aria-label="Inizio"><ChevronsLeft size={20} /></button>
+          <button className="btn" onClick={() => step(-1)} aria-label="Indietro"><ChevronLeft size={20} /></button>
+          <button className="btn" onClick={() => step(1)} aria-label="Avanti"><ChevronRight size={20} /></button>
+          <button className="btn" onClick={() => jump(moves.length)} aria-label="Fine"><ChevronsRight size={20} /></button>
+          <button className="btn" onClick={() => setFlip(!flip)} title="Gira la scacchiera" aria-label="Gira la scacchiera"><ArrowUpDown size={18} /></button>
+          <button className={`btn ${engineOn ? 'on' : ''}`} onClick={() => setEngineOn(!engineOn)}><Cpu size={17} /> Motore</button>
         </div>
       </div>
 
@@ -298,7 +300,7 @@ export default function Review({ id, initialPly, fen: initialFen }: { id?: numbe
             ) : cur ? (
               <div className="movecard" style={{ borderColor: CLS_INFO[cur.cls].colore }}>
                 <div className="mc-title">
-                  <span className="clsicon" style={{ background: CLS_INFO[cur.cls].colore }}>{CLS_INFO[cur.cls].simbolo}</span>
+                  <ClsIcon cls={cur.cls} />
                   {Math.ceil(cur.ply / 2)}{cur.color === 'w' ? '.' : '…'} {figurine(cur.san)} · {CLS_INFO[cur.cls].nome}
                   <span className="muted small right">{scoreText(cur.evalBefore)} → {scoreText(cur.evalAfter)}</span>
                 </div>
@@ -327,7 +329,7 @@ export default function Review({ id, initialPly, fen: initialFen }: { id?: numbe
           <div className="card variation">
             <div className="row between">
               <b>Variante</b>
-              <button className="btn small ghost" onClick={() => (setVariation(null), setPly(variation.from))}>✕ Torna alla partita</button>
+              <button className="btn small ghost" onClick={() => (setVariation(null), setPly(variation.from))}><ArrowLeft size={15} /> Torna alla partita</button>
             </div>
             <div className="varline">
               {varSans.map((s, i) => (
@@ -360,7 +362,7 @@ export default function Review({ id, initialPly, fen: initialFen }: { id?: numbe
             <ul className="moments">
               {keyMoments.map((m) => (
                 <li key={m.ply} onClick={() => jump(m.ply)}>
-                  <span className="clsicon" style={{ background: CLS_INFO[m.cls].colore }}>{CLS_INFO[m.cls].simbolo}</span>
+                  <ClsIcon cls={m.cls} />
                   <span>
                     <b>{Math.ceil(m.ply / 2)}{m.color === 'w' ? '.' : '…'} {figurine(m.san)}</b> — {m.explain}
                   </span>
@@ -393,7 +395,7 @@ function Summary({ counts, acc, userColor }: { counts: Record<string, { w: numbe
             <tr key={k}>
               <td className="num">{counts[k].w}</td>
               <td>
-                <span className="clsicon" style={{ background: CLS_INFO[k].colore }}>{CLS_INFO[k].simbolo}</span> {CLS_INFO[k].nome}
+                <ClsIcon cls={k} /> {CLS_INFO[k].nome}
               </td>
               <td className="num">{counts[k].b}</td>
             </tr>

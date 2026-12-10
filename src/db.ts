@@ -130,7 +130,7 @@ export interface Settings {
   chesscomUser: string;
   lichessUser: string;
   depth: number;
-  boardTheme: 'verde' | 'marrone' | 'blu' | 'grigio';
+  boardTheme: 'azzurro' | 'verde' | 'marrone' | 'blu' | 'grigio';
   sound: boolean;
   coach: boolean;
   showEvalInPlay: boolean;
@@ -140,7 +140,7 @@ export const defaultSettings: Settings = {
   chesscomUser: '',
   lichessUser: '',
   depth: 14,
-  boardTheme: 'verde',
+  boardTheme: 'azzurro',
   sound: true,
   coach: true,
   showEvalInPlay: false,
@@ -149,11 +149,14 @@ export const defaultSettings: Settings = {
 
 export async function getSettings(): Promise<Settings> {
   const row = await db.kv.get('settings');
-  return { ...defaultSettings, ...((row?.value as Partial<Settings>) || {}) };
+  const v = { ...((row?.value as Partial<Settings> & { temaV2?: boolean }) || {}) };
+  // Jolly Rook: la scacchiera passa all'azzurro anche per chi aveva salvato il vecchio verde
+  if (!v.temaV2 && v.boardTheme === 'verde') v.boardTheme = 'azzurro';
+  return { ...defaultSettings, ...v };
 }
 export async function saveSettings(p: Partial<Settings>) {
   const s = await getSettings();
-  await db.kv.put({ key: 'settings', value: { ...s, ...p } });
+  await db.kv.put({ key: 'settings', value: { ...s, ...p, temaV2: true } });
   window.dispatchEvent(new Event('settings-changed'));
 }
 

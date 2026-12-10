@@ -1,7 +1,7 @@
-// Service worker della Palestra:
+// Service worker di Jolly Rook:
 // 1) aggiunge COOP/COEP alle risposte (GitHub Pages non permette di impostarle) così Stockfish usa più thread;
 // 2) tiene in cache l'app per usarla anche senza rete (rete prima, cache se offline).
-const CACHE = 'palestra-v1';
+const CACHE = 'jollyrook-v2';
 
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()));

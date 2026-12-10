@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react';
+import { Lightbulb, PartyPopper } from 'lucide-react';
+import { ClsIcon } from '../icons';
 import { Chess } from 'chess.js';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db, scheduleNext, type MistakeRec } from '../db';
@@ -133,7 +135,7 @@ export default function Training() {
         {cur ? (
           <div className={`movecard retry ${st}`}>
             <div className="mc-title">
-              <span className="clsicon" style={{ background: CLS_INFO[cur.cls].colore }}>{CLS_INFO[cur.cls].simbolo}</span>
+              <ClsIcon cls={cur.cls} />
               Gioca il {cur.color === 'w' ? 'Bianco' : 'Nero'}
             </div>
             <p>{msg}</p>
@@ -148,12 +150,12 @@ export default function Training() {
               </>
             )}
             {st === 'ko' && (
-              <button className="btn ghost" onClick={() => (setShapes([{ orig: cur.best.slice(0, 2) as never, brush: 'green' }]))}>💡 Indizio</button>
+              <button className="btn ghost" onClick={() => (setShapes([{ orig: cur.best.slice(0, 2) as never, brush: 'green' }]))}><Lightbulb size={16} /> Indizio</button>
             )}
           </div>
         ) : (
           <div className="card center">
-            <div className="big-emoji">🎉</div>
+            <div className="big-icon"><PartyPopper size={44} strokeWidth={1.6} /></div>
             <b>{all?.length ? 'Nessun errore da ripassare adesso' : 'Ancora nessun errore salvato'}</b>
             <p className="muted small">
               {all?.length

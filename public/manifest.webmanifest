@@ -1,13 +1,13 @@
 {
-  "name": "Palestra di scacchi",
-  "short_name": "Palestra",
+  "name": "Jolly Rook",
+  "short_name": "Jolly Rook",
   "description": "Gioca, rivedi le partite e allenati sui tuoi errori",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#1f1e1b",
-  "theme_color": "#1f1e1b",
+  "background_color": "#0b131d",
+  "theme_color": "#0b131d",
   "lang": "it",
   "icons": [
     { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },

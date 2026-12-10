@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
+import { Bot, Flag, Handshake, Lightbulb, RotateCcw, ShieldAlert, Shuffle, Undo2, UserRound } from 'lucide-react';
+import { ClsIcon, PieceIcon } from '../icons';
 import { Chess, type Move } from 'chess.js';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db, getRating, updateRating, type Cls, type Color } from '../db';
@@ -127,7 +129,7 @@ export default function Play() {
     const d = new Date();
     const tc = TCS.find((t) => t.id === opt.tc)!;
     g.setHeader('Event', 'Allenamento contro il computer');
-    g.setHeader('Site', 'Palestra di scacchi');
+    g.setHeader('Site', 'Jolly Rook');
     g.setHeader('Date', `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, '0')}.${String(d.getDate()).padStart(2, '0')}`);
     g.setHeader('White', u === 'w' ? me : bot);
     g.setHeader('Black', u === 'b' ? me : bot);
@@ -205,7 +207,7 @@ export default function Play() {
           playSound('ko', settings.sound);
           return;
         }
-        if (best === uci && Math.random() < 0.3) say('ok', `${figurine(m.san)}: la mossa migliore. ★`);
+        if (best === uci && Math.random() < 0.3) say('ok', `${figurine(m.san)}: la mossa migliore.`);
       }
     }
     botTurn();
@@ -356,7 +358,7 @@ export default function Play() {
     const active = phase === 'playing' && game.current.turn() === c;
     return (
       <div className={`player ${top ? 'top' : 'bottom'}`}>
-        <div className="avatar">{c === uc ? '🙂' : '🤖'}</div>
+        <div className={`avatar ${c === uc ? 'me' : 'bot'}`}>{c === uc ? <UserRound size={20} /> : <Bot size={20} />}</div>
         <div className="pname">
           {name} <span className="muted">({phase === 'setup' && c !== uc ? '?' : elo})</span>
           {adv > 0 && <span className="adv">+{adv}</span>}
@@ -404,7 +406,7 @@ export default function Play() {
               <div className="seg">
                 {(['w', 'random', 'b'] as const).map((c) => (
                   <button key={c} className={opt.color === c ? 'on' : ''} onClick={() => setOpt({ ...opt, color: c })}>
-                    {c === 'w' ? '♔ Bianco' : c === 'b' ? '♚ Nero' : '🎲 Caso'}
+                    {c === 'w' ? <><PieceIcon piece="k" color="w" /> Bianco</> : c === 'b' ? <><PieceIcon piece="k" color="b" /> Nero</> : <><Shuffle size={16} /> A caso</>}
                   </button>
                 ))}
               </div>
@@ -449,11 +451,11 @@ export default function Play() {
             {pending && (
               <div className={`coach-alert ${pending.cls}`}>
                 <div className="coach-title" style={{ color: CLS_INFO[pending.cls].colore }}>
-                  {CLS_INFO[pending.cls].simbolo} {CLS_INFO[pending.cls].nome}
+                  <ClsIcon cls={pending.cls} size={22} /> {CLS_INFO[pending.cls].nome}
                 </div>
                 <p>{pending.text}</p>
                 <div className="row gap">
-                  <button className="btn primary" onClick={retry}>↶ Riprova</button>
+                  <button className="btn primary" onClick={retry}><RotateCcw size={16} /> Riprova</button>
                   <button className="btn" onClick={() => setShapes([arrow(pending.best, 'green'), ...(pending.reply ? [arrow(pending.reply, 'red')] : [])])}>Mostra la migliore</button>
                   <button className="btn ghost" onClick={continueAnyway}>Continua così</button>
                 </div>
@@ -490,12 +492,12 @@ export default function Play() {
 
             {phase === 'playing' && (
               <div className="toolbar">
-                <button className="btn" onClick={showHint} disabled={!!busy || !!pending} title="Primo clic: quale pezzo. Secondo: la mossa.">💡 Suggerimento</button>
-                <button className="btn" onClick={showThreat} disabled={!!busy}>⚠️ Cosa minaccia?</button>
-                <button className="btn" onClick={undo}>↶ Annulla</button>
-                <button className="btn" onClick={offerDraw} disabled={!!busy}>½ Patta</button>
+                <button className="btn" onClick={showHint} disabled={!!busy || !!pending} title="Primo clic: quale pezzo. Secondo: la mossa."><Lightbulb size={16} /> Suggerimento</button>
+                <button className="btn" onClick={showThreat} disabled={!!busy}><ShieldAlert size={16} /> Cosa minaccia?</button>
+                <button className="btn" onClick={undo}><Undo2 size={16} /> Annulla</button>
+                <button className="btn" onClick={offerDraw} disabled={!!busy}><Handshake size={16} /> Patta</button>
                 <button className="btn danger" onClick={() => (confirmResign ? (setConfirmResign(false), finish(uc === 'w' ? '0-1' : '1-0', 'abbandono')) : (setConfirmResign(true), setTimeout(() => setConfirmResign(false), 3000)))}>
-                  🏳 {confirmResign ? 'Sicuro? Clicca ancora' : 'Abbandona'}
+                  <Flag size={16} /> {confirmResign ? 'Sicuro? Clicca ancora' : 'Abbandona'}
                 </button>
               </div>
             )}

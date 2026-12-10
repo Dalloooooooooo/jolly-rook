@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { Circle, CircleX, Crosshair, Flame, Lightbulb, Shuffle, X, Zap } from 'lucide-react';
 import { Chess } from 'chess.js';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db, getRating, updateRating } from '../db';
@@ -146,7 +147,7 @@ export default function Puzzles() {
           setTimeout(() => next(themes, r.level), 500);
           return { ...r, errors };
         });
-        setMsg(`✕ ${figurine(m.san)} non è la soluzione.`);
+        setMsg(`${figurine(m.san)} non è la soluzione.`);
         return;
       }
       if (!S.current.failed) {
@@ -154,7 +155,7 @@ export default function Puzzles() {
         record(false);
       }
       setStatus('ko');
-      setMsg(`✕ ${figurine(m.san)} non è la mossa giusta. Riprova o guarda la soluzione.`);
+      setMsg(`${figurine(m.san)} non è la mossa giusta. Riprova o guarda la soluzione.`);
     }
   }
 
@@ -163,7 +164,7 @@ export default function Puzzles() {
     playSound(ok ? 'ok' : 'move', settings.sound);
     record(ok);
     setStatus('done');
-    setMsg(ok ? '✓ Risolto!' : 'Completato (con errori).');
+    setMsg(ok ? 'Risolto!' : 'Completato (con errori).');
     if (S.current.mode === 'rush')
       setRush((r) => {
         if (!r) return r;
@@ -255,14 +256,14 @@ export default function Puzzles() {
               {delta !== null && mode !== 'rush' && <span className={delta >= 0 ? 'pos' : 'neg'}> ({delta >= 0 ? '+' : ''}{Math.round(delta)})</span>}
             </div>
           </div>
-          <div className="streak" title="Serie di puzzle risolti">🔥 {streak}</div>
+          <div className="streak" title="Serie di puzzle risolti"><Flame size={20} /> {streak}</div>
         </div>
 
         {rush && (
           <div className="card rush">
             <div className="rush-time">{Math.floor(rush.time / 60)}:{String(rush.time % 60).padStart(2, '0')}</div>
             <div className="rush-score">{rush.score}</div>
-            <div className="rush-err">{'✕'.repeat(rush.errors)}{'○'.repeat(3 - rush.errors)}</div>
+            <div className="rush-err">{[0, 1, 2].map((i) => (i < rush.errors ? <CircleX key={i} size={22} /> : <Circle key={i} size={22} className="muted" />))}</div>
             {rush.over && (
               <div className="center">
                 <b>Fine! {rush.score} puzzle risolti{rush.score > (rushBest ?? 0) ? ' — nuovo record!' : ''}</b>
@@ -297,7 +298,7 @@ export default function Puzzles() {
         )}
         {(status === 'solve' || status === 'ko') && mode !== 'rush' && (
           <div className="row gap">
-            <button className="btn" onClick={hint}>💡 Indizio</button>
+            <button className="btn" onClick={hint}><Lightbulb size={16} /> Indizio</button>
             <button className="btn ghost" onClick={showSolution}>Soluzione</button>
             <button className="btn ghost" onClick={() => next()}>Salta</button>
           </div>
@@ -308,15 +309,15 @@ export default function Puzzles() {
             <div className="card">
               <b>Allenamento</b>
               <div className="row gap wrap">
-                <button className={`btn ${!themes.length ? 'on' : ''}`} onClick={() => (setThemes([]), next([]))}>🎲 Misti</button>
-                <button className="btn" onClick={mirato}>🎯 Sui miei punti deboli</button>
-                <button className="btn" onClick={startRush}>⚡ Rush 3 minuti</button>
+                <button className={`btn ${!themes.length ? 'on' : ''}`} onClick={() => (setThemes([]), next([]))}><Shuffle size={16} /> Misti</button>
+                <button className="btn" onClick={mirato}><Crosshair size={16} /> Sui miei punti deboli</button>
+                <button className="btn" onClick={startRush}><Zap size={16} /> Rush 3 minuti</button>
                 <button className="btn ghost" onClick={() => setShowThemes(!showThemes)}>Temi {themes.length ? `(${themes.length})` : ''} ▾</button>
               </div>
               {themes.length > 0 && (
                 <div className="chips">
                   {themes.map((t) => (
-                    <span key={t} className="chip on" onClick={() => toggleTheme(t)}>{themeName(t)} ✕</span>
+                    <span key={t} className="chip on" onClick={() => toggleTheme(t)}>{themeName(t)} <X size={13} /></span>
                   ))}
                 </div>
               )}

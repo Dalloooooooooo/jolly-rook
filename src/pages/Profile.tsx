@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import { PieceIcon } from '../icons';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db, getRating } from '../db';
 import { computeProfile } from '../profile';
@@ -70,7 +71,7 @@ export default function Profile() {
               label: FASE_NOME[ph],
               value: p.phase[ph].acc ?? 0,
               max: 100,
-              color: (p.phase[ph].acc ?? 0) >= 80 ? '#81b64c' : (p.phase[ph].acc ?? 0) >= 65 ? '#f7c631' : '#fa412d',
+              color: (p.phase[ph].acc ?? 0) >= 80 ? '#74c26b' : (p.phase[ph].acc ?? 0) >= 65 ? '#f2c94c' : '#ef5d4b',
               text: p.phase[ph].acc !== null ? `${Math.round(p.phase[ph].acc!)}%` : '—',
             }))}
           />
@@ -121,7 +122,7 @@ export default function Profile() {
                 {p.openings.slice(0, 14).map((o) => (
                   <tr key={o.name + o.color}>
                     <td>{o.name}</td>
-                    <td>{o.color === 'w' ? '♔' : '♚'}</td>
+                    <td><PieceIcon piece="k" color={o.color} size={20} /></td>
                     <td className="num">{o.n}</td>
                     <td className={`num ${o.score >= 55 ? 'pos' : o.score < 45 ? 'neg' : ''}`}>{Math.round(o.score)}%</td>
                     <td className="num">{o.acc !== null ? Math.round(o.acc) + '%' : '—'}</td>
@@ -167,7 +168,7 @@ export default function Profile() {
           <Bars
             items={p.themes.filter((t) => t.n >= 3).slice(0, 20).map((t) => ({
               label: `${themeName(t.theme)} (${t.n})`, value: t.pct, max: 100,
-              color: t.pct >= 70 ? '#81b64c' : t.pct >= 50 ? '#f7c631' : '#fa412d', text: `${Math.round(t.pct)}%`,
+              color: t.pct >= 70 ? '#74c26b' : t.pct >= 50 ? '#f2c94c' : '#ef5d4b', text: `${Math.round(t.pct)}%`,
             }))}
           />
         )}

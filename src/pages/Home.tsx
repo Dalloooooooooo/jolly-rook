@@ -1,8 +1,9 @@
 import { useMemo, useRef, useState } from 'react';
+import { Microscope, Puzzle, Repeat, Swords } from 'lucide-react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db, exportAll, getRating, importAll, saveSettings, type Settings as S } from '../db';
 import { computeProfile } from '../profile';
-import { AccuracyBadge, fmtDate, go, useSettings } from '../ui';
+import { AccuracyBadge, fmtDate, go, THEMES, useSettings } from '../ui';
 import { useQueue } from './Review';
 
 export default function Home() {
@@ -34,21 +35,21 @@ export default function Home() {
       )}
       <div className="tiles">
         <a className="tile play" href="#/gioca">
-          <div className="tile-ico">♞</div>
+          <div className="tile-ico"><Swords size={24} /></div>
           <div>
             <b>Gioca</b>
             <div className="muted small">Computer adattivo ≈{Math.round(play.r)}</div>
           </div>
         </a>
         <a className="tile puzzle" href="#/puzzle">
-          <div className="tile-ico">🧩</div>
+          <div className="tile-ico"><Puzzle size={24} /></div>
           <div>
             <b>Puzzle</b>
             <div className="muted small">{Math.round(puzzle.r)} · oggi {today.filter((a) => a.ok).length}/{today.length}</div>
           </div>
         </a>
         <a className="tile errors" href="#/errori">
-          <div className="tile-ico">↻</div>
+          <div className="tile-ico"><Repeat size={24} /></div>
           <div>
             <b>I miei errori</b>
             <div className="muted small">{due ? `${due} da ripassare oggi` : 'nulla in scadenza'}</div>
@@ -56,7 +57,7 @@ export default function Home() {
           {due > 0 && <span className="badge">{due}</span>}
         </a>
         <a className="tile analysis" href="#/analisi">
-          <div className="tile-ico">🔍</div>
+          <div className="tile-ico"><Microscope size={24} /></div>
           <div>
             <b>Analisi libera</b>
             <div className="muted small">Stockfish 19 sulla scacchiera</div>
@@ -147,8 +148,11 @@ export function Settings() {
         <label className="field">
           <span>Scacchiera</span>
           <div className="seg">
-            {(['verde', 'marrone', 'blu', 'grigio'] as const).map((t) => (
-              <button key={t} className={s.boardTheme === t ? 'on' : ''} onClick={() => set({ boardTheme: t })}>{t}</button>
+            {(['azzurro', 'verde', 'marrone', 'grigio'] as const).map((t) => (
+              <button key={t} className={`swatch-btn ${s.boardTheme === t ? 'on' : ''}`} onClick={() => set({ boardTheme: t })}>
+                <span className="swatch" style={{ background: `linear-gradient(135deg, ${THEMES[t][0]} 50%, ${THEMES[t][1]} 50%)` }} />
+                {t[0].toUpperCase() + t.slice(1)}
+              </button>
             ))}
           </div>
         </label>

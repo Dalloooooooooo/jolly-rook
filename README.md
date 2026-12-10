@@ -1,8 +1,8 @@
-# Palestra di scacchi ♞
+# Jolly Rook
 
-Una palestra di scacchi personale, tutta nel browser: gioca contro un computer che si adatta a te e ti allena, rivedi le partite mossa per mossa, risolvi puzzle infiniti e ripassa i tuoi errori.
+La mia palestra di scacchi personale, tutta nel browser: gioca contro un computer che si adatta a te e ti allena, rivedi le partite mossa per mossa, risolvi puzzle infiniti e ripassa i tuoi errori.
 
-**Usala qui:** https://dalloooooooooo.github.io/palestra-scacchi/ — sul telefono: Condividi → «Aggiungi alla schermata Home».
+**Usala qui:** https://dalloooooooooo.github.io/jolly-rook/ — sul telefono: Condividi → «Aggiungi alla schermata Home».
 
 - **Gioca** contro Stockfish adattivo, con allenatore che spiega gli errori e fa riprovare
 - **Revisione** delle partite con classificazione delle mosse, precisione e spiegazioni in italiano
@@ -13,6 +13,6 @@ Una palestra di scacchi personale, tutta nel browser: gioca contro un computer c
 
 I dati restano nel browser del dispositivo (IndexedDB). Per spostarli: Impostazioni → Esporta / Ripristina backup.
 
-Sviluppo: `npm install && npm run dev` (oppure doppio clic su `Avvia Scacchi.command`). Altri dettagli in [LEGGIMI.md](LEGGIMI.md).
+Sviluppo: `npm install && npm run dev` (oppure doppio clic su `Avvia Jolly Rook.command`). Per pubblicare una nuova versione: `npm run pubblica`. Altri dettagli in [LEGGIMI.md](LEGGIMI.md).
 
 Licenza GPL-3.0 (usa Stockfish e chessground, entrambi GPL).

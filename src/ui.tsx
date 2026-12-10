@@ -9,6 +9,7 @@ import 'chessground/assets/chessground.base.css';
 import 'chessground/assets/chessground.cburnett.css';
 import { defaultSettings, getSettings, type Cls, type MoveAnalysis, type Score, type Settings } from './db';
 import { CLS_INFO, evalBarFraction, figurine, scoreText, winPct } from './chessutil';
+import { ClsIcon, PieceIcon, clsBoardSvg } from './icons';
 
 export type { DrawShape };
 
@@ -67,7 +68,8 @@ export function soundFor(san: string) {
 }
 
 // ---------- temi della scacchiera ----------
-const THEMES: Record<Settings['boardTheme'], [string, string]> = {
+export const THEMES: Record<Settings['boardTheme'], [string, string]> = {
+  azzurro: ['#e9f1f8', '#8fb5d3'],
   verde: ['#ebecd0', '#739552'],
   marrone: ['#f0d9b5', '#b58863'],
   blu: ['#dee3e6', '#8ca2ad'],
@@ -194,8 +196,8 @@ export function Board(props: BoardProps) {
         <div className="promo" onClick={() => choose(null)}>
           <div className="promo-box">
             {['q', 'r', 'b', 'n'].map((r) => (
-              <button key={r} onClick={(e) => (e.stopPropagation(), choose(r))} className={`promo-piece ${promo.color === 'w' ? 'pw' : 'pb'}`}>
-                {{ q: '♛', r: '♜', b: '♝', n: '♞' }[r]}
+              <button key={r} onClick={(e) => (e.stopPropagation(), choose(r))} className="promo-piece" aria-label={r}>
+                <PieceIcon piece={r as 'q'} color={promo.color} size={56} />
               </button>
             ))}
           </div>
@@ -207,14 +209,7 @@ export function Board(props: BoardProps) {
 
 /** icona della classificazione da mostrare sulla casa d'arrivo */
 export function clsShape(square: string, cls: Cls): DrawShape {
-  const info = CLS_INFO[cls];
-  const sym = info.simbolo.length > 2 ? info.simbolo.slice(0, 2) : info.simbolo;
-  return {
-    orig: square as Key,
-    customSvg: {
-      html: `<g transform="translate(70 -2)"><circle cx="15" cy="15" r="15" fill="${info.colore}" stroke="#fff" stroke-width="2.5"/><text x="15" y="21" text-anchor="middle" font-size="${sym.length > 1 ? 15 : 18}" font-weight="800" font-family="system-ui" fill="#fff">${sym}</text></g>`,
-    },
-  };
+  return { orig: square as Key, customSvg: { html: clsBoardSvg(cls) } };
 }
 export const arrow = (uci: string, brush = 'green', lineWidth?: number): DrawShape => ({
   orig: uci.slice(0, 2) as Key,
@@ -250,15 +245,15 @@ export function EvalGraph({ moves, ply, onSelect }: { moves: MoveAnalysis[]; ply
   };
   return (
     <svg ref={ref} className="evalgraph" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" onClick={click}>
-      <rect width={W} height={H} fill="#403d39" />
-      <path d={`${path} L${W} ${H} L0 ${H} Z`} fill="#f1f1f1" />
-      <line x1="0" x2={W} y1={H / 2} y2={H / 2} stroke="#888" strokeWidth="0.6" strokeDasharray="3 3" />
+      <rect width={W} height={H} fill="#24364a" />
+      <path d={`${path} L${W} ${H} L0 ${H} Z`} fill="#e9f1f8" />
+      <line x1="0" x2={W} y1={H / 2} y2={H / 2} stroke="#6d8299" strokeWidth="0.6" strokeDasharray="3 3" />
       {moves.map((m, i) =>
         ['svarione', 'errore', 'mancata', 'brillante', 'grande'].includes(m.cls) ? (
-          <circle key={i} cx={x(i + 1)} cy={y(winPct(m.evalAfter))} r="3.4" fill={CLS_INFO[m.cls].colore} stroke="#222" strokeWidth="0.8" vectorEffect="non-scaling-stroke" />
+          <circle key={i} cx={x(i + 1)} cy={y(winPct(m.evalAfter))} r="3.4" fill={CLS_INFO[m.cls].colore} stroke="#0b131d" strokeWidth="0.8" vectorEffect="non-scaling-stroke" />
         ) : null,
       )}
-      <line x1={x(ply)} x2={x(ply)} y1="0" y2={H} stroke="#81b64c" strokeWidth="2" vectorEffect="non-scaling-stroke" />
+      <line x1={x(ply)} x2={x(ply)} y1="0" y2={H} stroke="#e3b04b" strokeWidth="2" vectorEffect="non-scaling-stroke" />
     </svg>
   );
 }
@@ -284,10 +279,8 @@ export function MoveList({ moves, ply, onSelect, startPly = 0 }: { moves: ListMo
       const info = m.cls ? CLS_INFO[m.cls] : null;
       return (
         <span className={`mv ${p === ply ? 'cur' : ''}`} onClick={() => onSelect(p)}>
-          {info && ['brillante', 'grande', 'svarione', 'errore', 'mancata', 'imprecisione'].includes(m.cls!) && (
-            <i className="dot" style={{ background: info.colore }} title={info.nome}>
-              {info.simbolo}
-            </i>
+          {info && (
+            <ClsIcon cls={m.cls!} size={17} />
           )}
           {figurine(m.san)}
         </span>
@@ -309,7 +302,7 @@ export function MoveList({ moves, ply, onSelect, startPly = 0 }: { moves: ListMo
 }
 
 // ---------- grafici semplici ----------
-export function LineChart({ points, height = 140, min, max, color = '#81b64c', label }: { points: { x: number; y: number }[]; height?: number; min?: number; max?: number; color?: string; label?: (y: number) => string }) {
+export function LineChart({ points, height = 140, min, max, color = '#5fb0e8', label }: { points: { x: number; y: number }[]; height?: number; min?: number; max?: number; color?: string; label?: (y: number) => string }) {
   const W = 600, H = height, P = 26;
   if (points.length < 2) return <div className="muted small">Servono almeno due punti per il grafico.</div>;
   const ys = points.map((p) => p.y);
@@ -323,8 +316,8 @@ export function LineChart({ points, height = 140, min, max, color = '#81b64c', l
     <svg className="linechart" viewBox={`0 0 ${W} ${H}`}>
       {ticks.map((t) => (
         <g key={t}>
-          <line x1={P} x2={W} y1={y(t)} y2={y(t)} stroke="#3a3936" />
-          <text x={P - 4} y={y(t) + 4} textAnchor="end" fontSize="11" fill="#8b8987">
+          <line x1={P} x2={W} y1={y(t)} y2={y(t)} stroke="#22344a" />
+          <text x={P - 4} y={y(t) + 4} textAnchor="end" fontSize="11" fill="#8da0b5">
             {label ? label(t) : Math.round(t)}
           </text>
         </g>
@@ -343,7 +336,7 @@ export function Bars({ items }: { items: { label: string; value: number; max: nu
         <div className="bar" key={it.label}>
           <span className="bar-l">{it.label}</span>
           <span className="bar-t">
-            <span className="bar-f" style={{ width: `${Math.max(2, Math.min(100, (it.value / (it.max || 1)) * 100))}%`, background: it.color ?? '#81b64c' }} />
+            <span className="bar-f" style={{ width: `${Math.max(2, Math.min(100, (it.value / (it.max || 1)) * 100))}%`, background: it.color ?? '#5fb0e8' }} />
           </span>
           <span className="bar-v">{it.text ?? Math.round(it.value)}</span>
         </div>

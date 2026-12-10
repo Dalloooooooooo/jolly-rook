@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import type { ReactNode } from 'react';
+import { Bot, FileText } from 'lucide-react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db, saveSettings, setRating, getRating, type GameRec } from '../db';
 import { chesscomStats, importChesscom, importLichess, importPgnText } from '../importers';
@@ -6,7 +8,8 @@ import { queue } from '../analysis';
 import { AccuracyBadge, fmtDate, go, useSettings } from '../ui';
 import { useQueue } from './Review';
 
-const SRC: Record<GameRec['source'], string> = { app: '🤖', chesscom: '♟️', lichess: '🐴', pgn: '📄' };
+const SRC: Record<GameRec['source'], ReactNode> = { app: <Bot size={17} />, chesscom: <span className="srcpill cc">C</span>, lichess: <span className="srcpill li">L</span>, pgn: <FileText size={17} /> };
+const SRC_NAME: Record<GameRec['source'], string> = { app: 'Jolly Rook', chesscom: 'chess.com', lichess: 'lichess', pgn: 'PGN' };
 
 export default function Games() {
   const settings = useSettings();
@@ -136,7 +139,7 @@ export default function Games() {
           const bad = g.analysis && g.userColor ? g.analysis.moves.filter((m) => m.color === g.userColor && (m.cls === 'svarione' || m.cls === 'errore')).length : null;
           return (
             <div key={g.id} className={`gamerow ${res}`} onClick={() => go(`#/revisione/${g.id}`)}>
-              <span className="src" title={g.source}>{SRC[g.source]}</span>
+              <span className="src" title={SRC_NAME[g.source]}>{SRC[g.source]}</span>
               <span className="players">
                 <span className={g.userColor === 'w' ? 'me' : ''}>{g.white}</span> {g.whiteElo ? <small>({g.whiteElo})</small> : null}
                 {' – '}

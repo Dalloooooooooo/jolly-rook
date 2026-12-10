@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react';
+import { House, Swords, Puzzle, Repeat, Library, ChartLine, Microscope, Settings as SettingsIcon, Menu, X, LoaderCircle, type LucideIcon } from 'lucide-react';
+import { Logo } from './icons';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from './db';
 import { useRoute } from './ui';
@@ -10,15 +12,15 @@ import Training from './pages/Training';
 import Games from './pages/Games';
 import Profile from './pages/Profile';
 
-const NAV = [
-  { href: '#/', id: '', label: 'Home', ico: '⌂' },
-  { href: '#/gioca', id: 'gioca', label: 'Gioca', ico: '♞' },
-  { href: '#/puzzle', id: 'puzzle', label: 'Puzzle', ico: '🧩' },
-  { href: '#/errori', id: 'errori', label: 'I miei errori', ico: '↻' },
-  { href: '#/partite', id: 'partite', label: 'Partite', ico: '☰' },
-  { href: '#/stile', id: 'stile', label: 'Il mio stile', ico: '📈' },
-  { href: '#/analisi', id: 'analisi', label: 'Analisi', ico: '🔍' },
-  { href: '#/impostazioni', id: 'impostazioni', label: 'Impostazioni', ico: '⚙' },
+const NAV: { href: string; id: string; label: string; Ico: LucideIcon }[] = [
+  { href: '#/', id: '', label: 'Home', Ico: House },
+  { href: '#/gioca', id: 'gioca', label: 'Gioca', Ico: Swords },
+  { href: '#/puzzle', id: 'puzzle', label: 'Puzzle', Ico: Puzzle },
+  { href: '#/errori', id: 'errori', label: 'I miei errori', Ico: Repeat },
+  { href: '#/partite', id: 'partite', label: 'Partite', Ico: Library },
+  { href: '#/stile', id: 'stile', label: 'Il mio stile', Ico: ChartLine },
+  { href: '#/analisi', id: 'analisi', label: 'Analisi', Ico: Microscope },
+  { href: '#/impostazioni', id: 'impostazioni', label: 'Impostazioni', Ico: SettingsIcon },
 ];
 
 export default function App() {
@@ -63,16 +65,16 @@ export default function App() {
   return (
     <div className="app">
       <header className="topbar">
-        <button className="hamb" onClick={() => setMenu(!menu)} aria-label="Menu">☰</button>
-        <a className="logo" href="#/">♞ <span>Palestra</span></a>
+        <button className="hamb" onClick={() => setMenu(!menu)} aria-label="Menu">{menu ? <X size={24} /> : <Menu size={24} />}</button>
+        <a className="logo" href="#/"><Logo /></a>
       </header>
       <nav className={`side ${menu ? 'open' : ''}`}>
-        <a className="logo big" href="#/">♞ <span>Palestra</span></a>
+        <a className="logo big" href="#/"><Logo big /></a>
         {NAV.map((n) => (
           <a key={n.id} href={n.href} className={activeId === n.id ? 'active' : ''}>
-            <span className="ico">{n.ico}</span> {n.label}
+            <n.Ico className="ico" size={19} strokeWidth={1.9} /> {n.label}
             {n.id === 'errori' && due > 0 && <span className="badge">{due}</span>}
-            {n.id === 'partite' && (q.current || q.pending.length > 0) && <span className="spin" title="Analisi in corso">◌</span>}
+            {n.id === 'partite' && (q.current || q.pending.length > 0) && <LoaderCircle className="spin" size={16} aria-label="Analisi in corso" />}
           </a>
         ))}
       </nav>
