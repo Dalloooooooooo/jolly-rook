@@ -154,7 +154,7 @@ export const defaultSettings: Settings = {
 export async function getSettings(): Promise<Settings> {
   const row = await db.kv.get('settings');
   const v = { ...((row?.value as Partial<Settings> & { temaV2?: boolean }) || {}) };
-  // THEROOOOOK: la scacchiera passa all'azzurro anche per chi aveva salvato il vecchio verde
+  // THEROOOK: la scacchiera passa all'azzurro anche per chi aveva salvato il vecchio verde
   if (!v.temaV2 && v.boardTheme === 'verde') v.boardTheme = 'azzurro';
   return { ...defaultSettings, ...v };
 }

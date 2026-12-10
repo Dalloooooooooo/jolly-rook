@@ -6,6 +6,7 @@ import { db, exportAll, getRating, importAll, saveSettings, type Settings as S }
 import { computeProfile } from '../profile';
 import { AccuracyBadge, fmtDate, go, THEMES, useSettings } from '../ui';
 import { useQueue } from './Review';
+import { ConsigliCard } from './Profile';
 
 export default function Home() {
   const settings = useSettings();
@@ -17,7 +18,6 @@ export default function Home() {
   const q = useQueue();
   const p = useMemo(() => computeProfile(games ?? [], attempts ?? []), [games, attempts]);
   const today = (attempts ?? []).filter((a) => a.date > new Date().setHours(0, 0, 0, 0));
-  const focus = p.debolezze[0];
   const ora = new Date().getHours();
   const saluto = ora < 13 ? 'Buongiorno' : ora < 18 ? 'Buon pomeriggio' : 'Buonasera';
 
@@ -67,20 +67,7 @@ export default function Home() {
       </div>
 
       <div className="grid2">
-        <div className="card">
-          <b>Focus della settimana</b>
-          {focus ? (
-            <>
-              <p>
-                <b>{focus.titolo}.</b> {focus.testo}
-              </p>
-              <button className="btn primary" onClick={() => go(focus.azione.href)}>{focus.azione.label}</button>
-              {p.debolezze.length > 1 && <p className="muted small">Poi: {p.debolezze.slice(1, 3).map((d) => d.titolo.toLowerCase()).join(', ')}. <a href="#/stile">Profilo completo →</a></p>}
-            </>
-          ) : (
-            <p className="muted small">Quando avrò analizzato qualche tua partita ti dirò su cosa concentrarti.</p>
-          )}
-        </div>
+        <ConsigliCard consigli={p.consigli} max={3} generali={p.analyzed < 3} />
         <div className="card">
           <b>Ultime partite</b>
           {q.current && <div className="muted small">Analisi in corso: {q.progress ? Math.round((100 * q.progress.done) / q.progress.total) : 0}% · {q.pending.length} in coda</div>}

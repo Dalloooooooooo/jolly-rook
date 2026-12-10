@@ -1,4 +1,4 @@
-// Service worker di THEROOOOOK:
+// Service worker di THEROOOK:
 // 1) aggiunge COOP/COEP alle risposte (GitHub Pages non permette di impostarle) così Stockfish usa più thread;
 // 2) tiene in cache l'app per usarla anche senza rete (rete prima, cache se offline).
 const CACHE = 'jollyrook-v2';

@@ -1,8 +1,8 @@
-# THEROOOOOK
+# THEROOOK
 
 La tua versione personale di chess.com, tutta in locale.
 
-**Avvio:** doppio clic su `Avvia THEROOOOOK.command` → si apre il browser su http://127.0.0.1:5180. Per chiuderla chiudi la finestra del Terminale.
+**Avvio:** doppio clic su `Avvia THEROOOK.command` → si apre il browser su http://127.0.0.1:5180. Per chiuderla chiudi la finestra del Terminale.
 
 ## Cosa c'è
 

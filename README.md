@@ -1,4 +1,4 @@
-# THEROOOOOK
+# THEROOOK
 
 La mia palestra di scacchi personale, tutta nel browser: gioca contro un computer che si adatta a te e ti allena, rivedi le partite mossa per mossa, risolvi puzzle infiniti e ripassa i tuoi errori.
 
@@ -13,6 +13,6 @@ La mia palestra di scacchi personale, tutta nel browser: gioca contro un compute
 
 I dati restano nel browser del dispositivo (IndexedDB). Per spostarli: Impostazioni → Esporta / Ripristina backup.
 
-Sviluppo: `npm install && npm run dev` (oppure doppio clic su `Avvia THEROOOOOK.command`). Per pubblicare una nuova versione: `npm run pubblica`. Altri dettagli in [LEGGIMI.md](LEGGIMI.md).
+Sviluppo: `npm install && npm run dev` (oppure doppio clic su `Avvia THEROOOK.command`). Per pubblicare una nuova versione: `npm run pubblica`. Altri dettagli in [LEGGIMI.md](LEGGIMI.md).
 
 Licenza GPL-3.0 (usa Stockfish e chessground, entrambi GPL).

@@ -9,6 +9,14 @@ export interface Weakness {
   peso: number;
   azione: { label: string; href: string };
 }
+export interface Consiglio {
+  key: string;
+  titolo: string; // il principio, detto in breve
+  perche: string; // cosa abbiamo visto nelle tue partite
+  come: string; // l'abitudine pratica da allenare
+  peso: number;
+  azione?: { label: string; href: string };
+}
 export interface Profile {
   games: number;
   analyzed: number;
@@ -28,6 +36,8 @@ export interface Profile {
   forze: string[];
   debolezze: Weakness[];
   stile: string[];
+  apertura: { centroPct: number; bordoPerPartita: number; sviluppati: number; ripetutiPerPartita: number };
+  consigli: Consiglio[];
 }
 
 const pct = (a: number, b: number) => (b ? (100 * a) / b : 0);
@@ -45,7 +55,9 @@ export function computeProfile(all: GameRec[], attempts: PuzzleAttempt[]): Profi
     tagsPerGame: {}, cls: Object.fromEntries(CLS_ORDER.map((c) => [c, 0])) as Record<Cls, number>,
     openings: [], tend: { castlePct: 0, castleMove: null, earlyQueenPct: 0, capturePct: 0, checkPct: 0, avgLen: 0, longCastlePct: 0 },
     timeTrouble: 0, themes: [], forze: [], debolezze: [], stile: [],
+    apertura: { centroPct: 0, bordoPerPartita: 0, sviluppati: 0, ripetutiPerPartita: 0 }, consigli: [],
   };
+  let centro = 0, bordo = 0, svil = 0, ripetuti = 0;
 
   const accAll: number[] = [], accW: number[] = [], accB: number[] = [];
   const phaseAcc: Record<Phase, number[]> = { apertura: [], mediogioco: [], finale: [] };
@@ -76,6 +88,18 @@ export function computeProfile(all: GameRec[], attempts: PuzzleAttempt[]): Profi
       if (ms[ci].san.startsWith('O-O-O')) longCastle++;
     }
     if (ms.slice(0, 8).some((m) => m.san.startsWith('Q'))) earlyQ++;
+    // apertura: centro, pedoni di bordo, sviluppo dei pezzi leggeri, stesso pezzo mosso due volte
+    const prime = ms.slice(0, 10);
+    if (prime.slice(0, 3).some((m) => /^[de][45]$/.test(m.san.replace(/[+#]/g, '')) || /^N[cf][36]/.test(m.san))) centro++;
+    bordo += prime.slice(0, 6).filter((m) => /^[abgh][2-7]$/.test(m.san.replace(/[+#]/g, ''))).length;
+    const homeRank = c === 'w' ? '1' : '8';
+    const usciti = new Set(prime.filter((m) => /^[NB]/.test(m.san) && m.uci[1] === homeRank).map((m) => m.uci.slice(0, 2)));
+    svil += Math.min(4, usciti.size);
+    const arrivi = new Set<string>();
+    for (const m of prime) {
+      if (/^[NBQ]/.test(m.san) && !m.san.includes('x') && arrivi.has(m.uci.slice(0, 2))) ripetuti++;
+      arrivi.add(m.uci.slice(2, 4));
+    }
     lenSum += Math.ceil(g.analysis!.moves.length / 2);
   }
   const ga = (xs: number[]) => (xs.length ? gameAccuracy(xs) : null);
@@ -91,6 +115,13 @@ export function computeProfile(all: GameRec[], attempts: PuzzleAttempt[]): Profi
     capturePct: pct(caps, p.userMoves),
     checkPct: pct(checks, p.userMoves),
     avgLen: an.length ? lenSum / an.length : 0,
+  };
+
+  p.apertura = {
+    centroPct: pct(centro, an.length),
+    bordoPerPartita: an.length ? bordo / an.length : 0,
+    sviluppati: an.length ? svil / an.length : 0,
+    ripetutiPerPartita: an.length ? ripetuti / an.length : 0,
   };
 
   // aperture per famiglia e colore
@@ -123,6 +154,7 @@ export function computeProfile(all: GameRec[], attempts: PuzzleAttempt[]): Profi
   p.themes = [...th.entries()].map(([theme, x]) => ({ theme, n: x.n, ok: x.ok, pct: pct(x.ok, x.n) })).sort((a, b) => b.n - a.n);
 
   buildInsights(p);
+  p.consigli = buildConsigli(p);
   return p;
 }
 
@@ -219,4 +251,50 @@ export function botStyleFrom(p: Profile, userColor: Color): BotStyle {
     finale: fin,
     aperture: p.openings.filter((o) => o.color === userColor && o.n >= 2 && o.score < 45).map((o) => o.name),
   };
+}
+
+/** Consigli pratici "su cosa concentrarti": principi generali scelti in base alle tue partite */
+export const CONSIGLI_BASE: Consiglio[] = [
+  { key: 'base-centro', peso: 0, titolo: 'Occupa il centro', perche: 'Le case centrali (d4, e4, d5, e5) danno spazio e libertà ai tuoi pezzi.', come: 'Nelle prime mosse spingi un pedone centrale e porta i cavalli verso il centro (c3, f3 o c6, f6).' },
+  { key: 'base-sviluppo', peso: 0, titolo: 'Sviluppa tutti i pezzi', perche: 'Un pezzo fermo nella casa di partenza non partecipa al gioco.', come: 'Entro la decima mossa fai uscire cavalli e alfieri, una volta ciascuno, prima di attaccare.' },
+  { key: 'base-presa', peso: 0, titolo: 'Non lasciare pezzi indifesi', perche: 'La maggior parte delle partite tra principianti si decide per un pezzo regalato.', come: 'Prima di confermare la mossa chiediti: questo pezzo è difeso? Cosa può catturare l’avversario?' },
+  { key: 'base-arrocco', peso: 0, titolo: 'Metti il re al sicuro', perche: 'Il re al centro è esposto agli attacchi quando la partita si apre.', come: 'Cerca di arroccare entro la decima mossa.' },
+];
+
+function buildConsigli(p: Profile): Consiglio[] {
+  if (p.analyzed < 3) return CONSIGLI_BASE.map((c) => ({ ...c }));
+  const out: Consiglio[] = [];
+  const add = (c: Consiglio) => out.push(c);
+  const a = p.apertura, t = p.tend, n = p.analyzed;
+  const freq = (r: number) => (r >= 0.95 ? `circa ${Math.round(r) === 1 ? 'una volta' : `${Math.round(r)} volte`} a partita` : `circa ${Math.max(1, Math.round(r * 10))} volte ogni 10 partite`);
+  const tag = (k: string) => p.tagsPerGame[k] || 0;
+
+  if (tag('pezzo_in_presa') >= 0.12)
+    add({ key: 'presa', peso: 3 * tag('pezzo_in_presa') + 0.6, titolo: 'Non lasciare pezzi indifesi', perche: `Nelle tue partite lasci un pezzo in presa ${freq(tag('pezzo_in_presa'))}.`, come: 'Prima di ogni mossa controlla due cose: il pezzo che muovi sarà difeso nella nuova casa? E quello che lasci, resta protetto?', azione: { label: 'Puzzle: pezzi in presa', href: '#/puzzle?temi=hangingPiece' } });
+  if (tag('tattica_subita') + tag('forchetta') >= 0.2)
+    add({ key: 'minacce', peso: 2 * (tag('tattica_subita') + tag('forchetta')) + 0.4, titolo: 'Chiediti sempre cosa vuole l’avversario', perche: `Subisci combinazioni (forchette, attacchi doppi) ${freq(tag('tattica_subita') + tag('forchetta'))}.`, come: 'Dopo ogni sua mossa guarda: cosa attacca adesso? Minaccia uno scacco, una cattura, una forchetta?', azione: { label: 'Puzzle: difesa', href: '#/puzzle?temi=defensiveMove' } });
+  if (tag('tattica_mancata') + tag('matto_mancato') >= 0.2)
+    add({ key: 'tattiche', peso: 1.8 * (tag('tattica_mancata') + tag('matto_mancato')) + 0.3, titolo: 'Cerca scacchi, catture e minacce', perche: `Ti sfuggono occasioni vincenti ${freq(tag('tattica_mancata') + tag('matto_mancato'))}.`, come: 'Prima di scegliere una mossa tranquilla, controlla tutti gli scacchi e tutte le catture che hai a disposizione.', azione: { label: 'Puzzle tattici', href: '#/puzzle?temi=fork,pin,skewer' } });
+  if (a.centroPct < 60 || a.bordoPerPartita > 1)
+    add({ key: 'centro', peso: (60 - Math.min(60, a.centroPct)) / 25 + Math.max(0, a.bordoPerPartita - 0.5), titolo: 'Sviluppa verso il centro', perche: a.centroPct < 60 ? `Solo nel ${Math.round(a.centroPct)}% delle partite occupi il centro nelle prime tre mosse.` : `Muovi in media ${a.bordoPerPartita.toFixed(1)} pedoni di bordo nelle prime sei mosse.`, come: 'Inizia con un pedone centrale (e4/d4 o e5/d5) e porta i cavalli verso il centro; i pedoni di bordo per ora lasciali stare.', azione: { label: 'Allenati in apertura', href: '#/puzzle?temi=opening' } });
+  if (a.sviluppati < 3)
+    add({ key: 'sviluppo', peso: (3 - a.sviluppati) * 1.2, titolo: 'Fai uscire tutti i pezzi leggeri', perche: `Nelle prime dieci mosse sviluppi in media ${a.sviluppati.toFixed(1)} pezzi leggeri su 4.`, come: 'Regola pratica: ogni mossa di apertura dovrebbe far uscire un pezzo nuovo, finché cavalli e alfieri non sono tutti in gioco.' });
+  if (a.ripetutiPerPartita > 0.8)
+    add({ key: 'tempi', peso: a.ripetutiPerPartita * 0.8, titolo: 'Non muovere due volte lo stesso pezzo in apertura', perche: `In apertura rimuovi lo stesso pezzo circa ${a.ripetutiPerPartita.toFixed(1)} volte a partita, senza catturare.`, come: 'Muovi un pezzo una volta sola e passa al successivo, salvo catture o minacce concrete.' });
+  if (t.earlyQueenPct > 35)
+    add({ key: 'donna', peso: (t.earlyQueenPct - 25) / 30, titolo: 'Tieni la donna a casa all’inizio', perche: `Fai uscire la donna nelle prime otto mosse nel ${Math.round(t.earlyQueenPct)}% delle partite.`, come: 'Prima cavalli e alfieri, poi la donna: uscita troppo presto viene inseguita e perdi tempi.' });
+  if (t.castlePct < 65 || (t.castleMove ?? 0) > 12)
+    add({ key: 'arrocco', peso: t.castlePct < 65 ? (70 - t.castlePct) / 25 : ((t.castleMove ?? 12) - 10) / 4, titolo: 'Arrocca prima', perche: t.castlePct < 1 ? 'Nelle partite analizzate non hai mai arroccato.' : t.castlePct < 65 ? `Arrocchi solo nel ${Math.round(t.castlePct)}% delle partite.` : `Arrocchi tardi, in media alla mossa ${Math.round(t.castleMove ?? 0)}.`, come: 'Appena alfiere e cavallo di un lato sono usciti, arrocca: di solito entro la decima mossa.' });
+  if (tag('matto_subito') >= 0.12)
+    add({ key: 're', peso: 2.2 * tag('matto_subito') + 0.3, titolo: 'Proteggi il tuo re', perche: `Subisci attacchi di matto ${freq(tag('matto_subito'))}.`, come: 'Non spingere i pedoni davanti al re arroccato e tieni almeno un pezzo vicino a lui.', azione: { label: 'Puzzle: matto in 2', href: '#/puzzle?temi=mateIn2' } });
+  const ph = p.phase;
+  if (ph.finale.moves >= 20 && ph.finale.acc !== null && ph.mediogioco.acc !== null && ph.mediogioco.acc - ph.finale.acc > 5)
+    add({ key: 'finale', peso: (ph.mediogioco.acc - ph.finale.acc) / 8, titolo: 'Nel finale attiva il re', perche: `Nel finale la tua precisione scende al ${Math.round(ph.finale.acc)}% (nel mediogioco ${Math.round(ph.mediogioco.acc)}%).`, come: 'Quando le donne sono uscite, porta il re verso il centro e spingi il pedone passato.', azione: { label: 'Puzzle sui finali', href: '#/puzzle?temi=endgame' } });
+  if (p.timeTrouble >= 0.2)
+    add({ key: 'tempo', peso: p.timeTrouble * 1.5, titolo: 'Gestisci l’orologio', perche: `Commetti errori in zeitnot ${freq(p.timeTrouble)}.`, come: 'Nelle mosse di apertura che conosci gioca veloce, e tieni sempre da parte almeno un quarto del tempo per il finale.' });
+  if (t.checkPct > 9)
+    add({ key: 'scacchi', peso: (t.checkPct - 8) / 6, titolo: 'Dai scacco solo se serve', perche: `Il ${Math.round(t.checkPct)}% delle tue mosse è uno scacco.`, come: 'Prima di dare scacco chiediti: dopo la sua risposta, la mia posizione è migliore di prima?' });
+  void n;
+  out.sort((x, y) => y.peso - x.peso);
+  return out.length ? out : [{ key: 'ok', peso: 0, titolo: 'Continua così', perche: 'Nelle tue partite analizzate non vedo errori ricorrenti evidenti.', come: 'Alza la difficoltà del computer e cura i finali: lì si vince la partita.' }];
 }

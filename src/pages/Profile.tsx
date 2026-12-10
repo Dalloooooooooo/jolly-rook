@@ -2,7 +2,8 @@ import { useMemo } from 'react';
 import { PieceIcon } from '../icons';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db, getRating } from '../db';
-import { computeProfile } from '../profile';
+import { computeProfile, type Consiglio } from '../profile';
+import { Target } from 'lucide-react';
 import { CLS_INFO, CLS_ORDER, FASE_NOME, TAG_NOME } from '../chessutil';
 import { themeName } from '../puzzles';
 import { AccuracyBadge, Bars, go, LineChart } from '../ui';
@@ -34,6 +35,8 @@ export default function Profile() {
         <div className="stat"><div className="muted small">Precisione media</div><div className="big"><AccuracyBadge value={p.acc.all} /></div></div>
         <div className="stat"><div className="muted small">Partite (V/P/S)</div><div className="big">{p.w}<span className="muted">/{p.d}/</span>{p.l}</div></div>
       </div>
+
+      <ConsigliCard consigli={p.consigli} generali={p.analyzed < 3} />
 
       <div className="grid2">
         <div className="card">
@@ -173,6 +176,36 @@ export default function Profile() {
           />
         )}
       </div>
+    </div>
+  );
+}
+
+/** "Su cosa concentrarti": abitudini da allenare, scelte in base alle partite */
+export function ConsigliCard({ consigli, max, generali }: { consigli: Consiglio[]; max?: number; generali?: boolean }) {
+  const lista = max ? consigli.slice(0, max) : consigli;
+  return (
+    <div className="card consigli">
+      <div className="consigli-head">
+        <Target size={18} />
+        <b>Su cosa concentrarti</b>
+      </div>
+      <p className="muted small" style={{ marginTop: 2 }}>
+        {generali ? 'I principi base da curare per primi. Quando avrò analizzato almeno 3 tue partite li sceglierò in base al tuo gioco.' : 'Scelti in base alle tue partite analizzate, dal più importante.'}
+      </p>
+      <ol className="consigli-list">
+        {lista.map((c, i) => (
+          <li key={c.key}>
+            <span className="cons-n">{i + 1}</span>
+            <div>
+              <b>{c.titolo}</b>
+              <div className="small muted">{c.perche}</div>
+              <div className="small cons-come">{c.come}</div>
+              {c.azione && <button className="btn small" onClick={() => go(c.azione!.href)}>{c.azione.label}</button>}
+            </div>
+          </li>
+        ))}
+      </ol>
+      {max && consigli.length > max && <a className="small" href="#/stile">Tutti i consigli ({consigli.length}) →</a>}
     </div>
   );
 }

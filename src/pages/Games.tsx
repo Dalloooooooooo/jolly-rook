@@ -9,7 +9,7 @@ import { AccuracyBadge, fmtDate, go, useSettings } from '../ui';
 import { useQueue } from './Review';
 
 const SRC: Record<GameRec['source'], ReactNode> = { app: <Bot size={17} />, chesscom: <span className="srcpill cc">C</span>, lichess: <span className="srcpill li">L</span>, pgn: <FileText size={17} /> };
-const SRC_NAME: Record<GameRec['source'], string> = { app: 'THEROOOOOK', chesscom: 'chess.com', lichess: 'lichess', pgn: 'PGN' };
+const SRC_NAME: Record<GameRec['source'], string> = { app: 'THEROOOK', chesscom: 'chess.com', lichess: 'lichess', pgn: 'PGN' };
 
 export default function Games() {
   const settings = useSettings();

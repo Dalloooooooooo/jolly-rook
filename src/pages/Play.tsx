@@ -55,6 +55,7 @@ export default function Play() {
   const [partitaN, setPartitaN] = useState(0);
   const [vista, setVista] = useState<number | null>(null); // semimossa che stai guardando (null = posizione attuale)
   const mosseUtente = useRef(0);
+  const consigliRef = useRef<string[]>([]);
 
   const R = useRef({ uc: 'w' as Color, elo: 1200, phase: 'setup', coach: true, style: null as BotStyle | null, forced: null as string | null, inc: 0, takebacks: 0, hints: 0, gen: 0, pos: null as { fen: string; lines: Line[] } | null });
   const msgId = useRef(0);
@@ -135,7 +136,7 @@ export default function Play() {
     const d = new Date();
     const tc = TCS.find((t) => t.id === opt.tc)!;
     g.setHeader('Event', 'Allenamento contro il computer');
-    g.setHeader('Site', 'THEROOOOOK');
+    g.setHeader('Site', 'THEROOOK');
     g.setHeader('Date', `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, '0')}.${String(d.getDate()).padStart(2, '0')}`);
     g.setHeader('White', u === 'w' ? me : bot);
     g.setHeader('Black', u === 'b' ? me : bot);
@@ -223,6 +224,7 @@ export default function Play() {
       pe?.[0] ? `Valutazione del motore: posizione ${valutazione(pe[0].score, u)} per l'allievo.` : '',
       pe?.[0]?.pv[0] && g.turn() === u ? `Mossa migliore secondo il motore (rivelala solo se l'allievo la chiede esplicitamente): ${descriviMossa(g.fen(), pe[0].pv[0], 'lui')}.` : '',
       ...fattiPosizione(g.fen(), u, sans.length),
+      consigliRef.current.length ? `Abitudini su cui l'allievo si sta allenando (collegati a queste quando è utile): ${consigliRef.current.join('; ')}.` : '',
     ].filter(Boolean).join('\n');
   }
 
@@ -274,10 +276,10 @@ export default function Play() {
     const u: Color = opt.color === 'random' ? (Math.random() < 0.5 ? 'w' : 'b') : opt.color;
     const elo = opt.mode === 'adattivo' ? Math.round(rating.r) : opt.elo;
     let style: BotStyle | null = null;
-    if (opt.mode === 'adattivo') {
-      const [games, att] = await Promise.all([db.games.toArray(), db.attempts.toArray()]);
-      style = botStyleFrom(computeProfile(games, att), u);
-    }
+    const [games, att] = await Promise.all([db.games.toArray(), db.attempts.toArray()]);
+    const prof = computeProfile(games, att);
+    consigliRef.current = prof.consigli.slice(0, 3).map((c) => `${c.titolo} (${c.come})`);
+    if (opt.mode === 'adattivo') style = botStyleFrom(prof, u);
     const tc = TCS.find((t) => t.id === opt.tc)!;
     R.current = { ...R.current, uc: u, elo, phase: 'playing', coach: opt.coach, style, forced: opt.opening || null, inc: tc.inc, takebacks: 0, hints: 0, gen: R.current.gen + 1, pos: null };
     setUc(u);
