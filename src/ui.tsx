@@ -99,6 +99,8 @@ export interface BoardProps {
   shapes?: DrawShape[];
   onMove?: (uci: string) => void;
   highlight?: Record<string, string>;
+  /** durata dell'animazione dei pezzi (ms), per esempio più lenta quando un pezzo torna indietro */
+  animMs?: number;
 }
 function destsOf(fen: string): Map<Key, Key[]> {
   const d = new Map<Key, Key[]>();
@@ -139,6 +141,7 @@ export function Board(props: BoardProps) {
       movable: { free: false, color: can, dests: can ? destsOf(p.fen) : new Map(), showDests: true },
       highlight: { lastMove: true, check: true, custom: new Map(Object.entries(p.highlight ?? {})) as Map<Key, string> },
       drawable: { enabled: true, visible: true, autoShapes: p.shapes ?? [] },
+      animation: { enabled: true, duration: p.animMs ?? 180 },
     };
   };
 
@@ -146,7 +149,6 @@ export function Board(props: BoardProps) {
     if (!el.current) return;
     api.current = Chessground(el.current, {
       ...config(),
-      animation: { enabled: true, duration: 180 },
       premovable: { enabled: false },
       draggable: { enabled: true, showGhost: true },
       coordinates: true,

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Circle, CircleX, Crosshair, Flame, Lightbulb, Shuffle, X, Zap } from 'lucide-react';
+import { Crosshair, Flame, Heart, Lightbulb, Shuffle, X, Zap } from 'lucide-react';
 import { Chess } from 'chess.js';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db, getRating, updateRating } from '../db';
@@ -9,6 +9,8 @@ import { figurine, tryMove } from '../chessutil';
 import { Board, go, playSound, soundFor, useInterval, useRoute, useSettings, type DrawShape } from '../ui';
 
 type Mode = 'classifica' | 'rush';
+/** vite per puzzle (in Rush: per tutta la partita) */
+const VITE = 3;
 type Status = 'loading' | 'opp' | 'solve' | 'ko' | 'done' | 'empty';
 
 export default function Puzzles() {
@@ -30,7 +32,11 @@ export default function Puzzles() {
   const [rush, setRush] = useState<{ time: number; score: number; errors: number; level: number; over: boolean } | null>(null);
   const rushBest = useLiveQuery(async () => ((await db.kv.get('rush-best'))?.value as number) ?? 0, [], 0);
 
-  const S = useRef({ chess: new Chess(), step: 0, failed: false, recorded: false, seen: new Set<string>(), mode: 'classifica' as Mode });
+  const [vite, setVite] = useState(VITE);
+  const [animMs, setAnimMs] = useState(180);
+  const rowRef = useRef<HTMLDivElement>(null);
+  const flashRef = useRef<HTMLDivElement>(null);
+  const S = useRef({ chess: new Chess(), step: 0, failed: false, recorded: false, seen: new Set<string>(), mode: 'classifica' as Mode, ultima: null as [string, string] | null });
 
   useEffect(() => {
     const t = route.query.get('temi');
@@ -74,6 +80,8 @@ export default function Puzzles() {
       return;
     }
     S.current = { ...S.current, chess: new Chess(p.fen), step: 0, failed: false, recorded: false };
+    if (S.current.mode !== 'rush') setVite(VITE);
+    setAnimMs(180);
     setPz(p);
     setFen(p.fen);
     setLastMove(null);
@@ -82,6 +90,7 @@ export default function Puzzles() {
       const m = tryMove(S.current.chess, p.moves[0]);
       if (!m) return;
       S.current.step = 1;
+      S.current.ultima = [m.from, m.to];
       setFen(S.current.chess.fen());
       setLastMove([m.from, m.to]);
       playSound(soundFor(m.san) as 'move', settings.sound);
@@ -127,36 +136,66 @@ export default function Puzzles() {
         const r = tryMove(ch, p.moves[S.current.step]);
         if (!r) return;
         S.current.step++;
+        S.current.ultima = [r.from, r.to];
         setFen(ch.fen());
         setLastMove([r.from, r.to]);
         playSound(soundFor(r.san) as 'move', settings.sound);
         setStatus('solve');
       }, 450);
     } else {
+      // mossa sbagliata: resta un attimo, la scacchiera vibra in rosso, poi il pezzo torna indietro piano
       playSound('ko', settings.sound);
-      setFen(ch.fen());
+      sbaglio();
+      setStatus('opp');
+      setFen(test.fen());
+      setLastMove([m.from, m.to]);
+      setShapes([]);
+      const indietro = () => {
+        setAnimMs(650);
+        setFen(ch.fen());
+        setLastMove(S.current.ultima);
+        setTimeout(() => setAnimMs(180), 700);
+      };
       if (S.current.mode === 'rush') {
         record(false);
+        setMsg(`${figurine(m.san)} non è la soluzione.`);
         setRush((r) => {
           if (!r) return r;
           const errors = r.errors + 1;
-          if (errors >= 3) {
-            endRush(r.score);
+          setTimeout(indietro, 450);
+          if (errors >= VITE) {
+            setTimeout(() => endRush(r.score), 1150);
             return { ...r, errors, over: true };
           }
-          setTimeout(() => next(themes, r.level), 500);
+          setTimeout(() => next(themes, r.level), 1250);
           return { ...r, errors };
         });
-        setMsg(`${figurine(m.san)} non è la soluzione.`);
         return;
       }
       if (!S.current.failed) {
         S.current.failed = true;
         record(false);
       }
-      setStatus('ko');
-      setMsg(`${figurine(m.san)} non è la mossa giusta. Riprova o guarda la soluzione.`);
+      const resto = vite - 1;
+      setVite(resto);
+      setMsg(
+        resto > 0
+          ? `${figurine(m.san)} non è la mossa giusta. ${resto === 1 ? 'Ti resta una vita' : `Ti restano ${resto} vite`}.`
+          : `${figurine(m.san)} non è la mossa giusta. Vite finite: ecco la soluzione.`,
+      );
+      setTimeout(indietro, 550);
+      setTimeout(() => (resto > 0 ? setStatus('ko') : showSolution()), 1300);
     }
+  }
+
+  /** vibrazione rossa della scacchiera (e del telefono, dove si può) */
+  function sbaglio() {
+    rowRef.current?.animate(
+      [{ transform: 'translateX(0)' }, { transform: 'translateX(-9px)' }, { transform: 'translateX(8px)' }, { transform: 'translateX(-6px)' }, { transform: 'translateX(4px)' }, { transform: 'translateX(-2px)' }, { transform: 'translateX(0)' }],
+      { duration: 420, easing: 'ease-out' },
+    );
+    flashRef.current?.animate([{ opacity: 0 }, { opacity: 1, offset: 0.15 }, { opacity: 0 }], { duration: 900, easing: 'ease-out' });
+    navigator.vibrate?.([60, 40, 60]);
   }
 
   function solved() {
@@ -208,6 +247,7 @@ export default function Puzzles() {
   function startRush() {
     S.current.mode = 'rush';
     setMode('rush');
+    setVite(VITE);
     const level = Math.max(500, rating.r - 450);
     setRush({ time: 180, score: 0, errors: 0, level, over: false });
     next([], level);
@@ -239,13 +279,22 @@ export default function Puzzles() {
   };
   const orientation = pz ? (new Chess(pz.fen).turn() === 'w' ? 'black' : 'white') : 'white';
   const movable = status === 'solve' || status === 'ko' ? orientation : null;
+  const restanti = rush ? Math.max(0, VITE - rush.errors) : vite;
 
   return (
     <div className="play-layout">
       <div className="board-col">
-        <div className="board-row">
-          <Board fen={fen} orientation={orientation} movable={movable} lastMove={lastMove} shapes={shapes} onMove={onMove} />
+        <div className="board-row puzzle-board" ref={rowRef}>
+          <Board fen={fen} orientation={orientation} movable={movable} lastMove={lastMove} shapes={shapes} onMove={onMove} animMs={animMs} />
+          <div className="ko-flash" ref={flashRef} />
         </div>
+        {pz && (
+          <div className="vite" aria-label={`Vite: ${restanti} su ${VITE}`}>
+            {Array.from({ length: VITE }, (_, i) => (
+              <Heart key={i} size={22} className={i < restanti ? 'viva' : 'persa'} fill={i < restanti ? 'currentColor' : 'none'} />
+            ))}
+          </div>
+        )}
       </div>
       <aside className="panel">
         <div className="panel-head">
@@ -263,7 +312,6 @@ export default function Puzzles() {
           <div className="card rush">
             <div className="rush-time">{Math.floor(rush.time / 60)}:{String(rush.time % 60).padStart(2, '0')}</div>
             <div className="rush-score">{rush.score}</div>
-            <div className="rush-err">{[0, 1, 2].map((i) => (i < rush.errors ? <CircleX key={i} size={22} /> : <Circle key={i} size={22} className="muted" />))}</div>
             {rush.over && (
               <div className="center">
                 <b>Fine! {rush.score} puzzle risolti{rush.score > (rushBest ?? 0) ? ' — nuovo record!' : ''}</b>
