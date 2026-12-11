@@ -176,6 +176,14 @@ input[type='range'] { accent-color: var(--gold); padding: 0; border: 0; backgrou
 
 /* ---------- scacchiera e partita ---------- */
 .play-layout { display: flex; gap: 24px; align-items: flex-start; }
+/* computer: scacchiera grande al centro, pannello a destra (la colonna sinistra fa da contrappeso) */
+@media (min-width: 901px) {
+  /* l'ultima colonna (208px + spazio = larghezza del menu) sposta il centro della scacchiera al centro dello schermo */
+  .play-layout { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(92px, 1fr) 208px; }
+  .play-layout > .board-col { grid-column: 2; width: max(360px, min(calc(100vh - 196px), calc(100vw - 232px - 64px - 372px))); flex: none; min-width: 0; }
+  .play-layout > .panel { grid-column: 3 / 5; width: 100%; max-width: 470px; }
+  .play-layout.setup-mode > .board-col { width: max(360px, min(calc(100vh - 180px), calc(100vw - 232px - 64px - 372px))); }
+}
 .board-col { display: flex; flex-direction: column; gap: 10px; flex: 0 1 min(calc(100vh - 170px), 780px); min-width: 280px; }
 .play-layout > .panel { flex: 1 0 330px; max-width: 470px; min-width: 0; }
 .board-row { display: flex; gap: 8px; align-items: stretch; }
@@ -472,3 +480,13 @@ button, .btn, .chip, .mv, .tile { touch-action: manipulation; -webkit-tap-highli
 .account-row { display: flex; align-items: center; gap: 12px; margin: 8px 0; }
 .account-row img { width: 36px; height: 36px; border-radius: 50%; }
 .btn.google .spin { margin-left: 0; color: #5f6368; }
+
+/* variante di prova a fine partita */
+.prova-box { border: 1px solid var(--line); border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 8px; background: rgba(108, 182, 232, 0.06); }
+.prova-head { display: flex; align-items: center; gap: 8px; color: var(--sea); }
+.prova-head b { color: var(--text); }
+.prova-box p { margin: 0; }
+.prova-line { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; font-size: 14px; }
+.prova-mv { background: none; border: 0; color: var(--text); padding: 2px 6px; border-radius: 6px; cursor: pointer; font: inherit; font-weight: 600; }
+.prova-mv:hover { background: var(--panel2); }
+.prova-mv.on { background: rgba(108, 182, 232, 0.22); color: #fff; }

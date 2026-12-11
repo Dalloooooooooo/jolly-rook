@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Bot, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, Flag, Handshake, Lightbulb, RotateCcw, ShieldAlert, Shuffle, Undo2, UserRound } from 'lucide-react';
+import { Bot, Cpu, FlaskConical, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, Flag, Handshake, Lightbulb, RotateCcw, ShieldAlert, Shuffle, Undo2, UserRound } from 'lucide-react';
 import { ClsIcon, PieceIcon } from '../icons';
 import { Chess, type Move } from 'chess.js';
 import { useLiveQuery } from 'dexie-react-hooks';
@@ -10,7 +10,7 @@ import { botStyleFrom, computeProfile, type BotStyle } from '../profile';
 import { queue } from '../analysis';
 import {
   CLS_INFO, conArticolo, detectOpening, explain, figurine, lineSwing, mateFor, material, other, OPENINGS, openingFamily,
-  sanOf, tryMove, winFor,
+  sanOf, scoreText, tryMove, winFor,
 } from '../chessutil';
 import { CapitanoCard, fattiPosizione, ultimeMosse, valutazione, type Commento } from '../capitano';
 import { descriviMossa } from '../racconto';
@@ -54,6 +54,9 @@ export default function Play() {
   const [commento, setCommento] = useState<Commento | null>(null);
   const [partitaN, setPartitaN] = useState(0);
   const [vista, setVista] = useState<number | null>(null); // semimossa che stai guardando (null = posizione attuale)
+  // a partita finita: variante di prova a partire da una semimossa della partita (non cambia la partita)
+  const [prova, setProva] = useState<{ base: number; fens: string[]; sans: string[]; last: [string, string][]; caps: (string | null)[]; idx: number } | null>(null);
+  const [provaEval, setProvaEval] = useState<{ fen: string; line: Line | null } | null>(null);
   const mosseUtente = useRef(0);
   const consigliRef = useRef<string[]>([]);
 
@@ -414,18 +417,66 @@ export default function Play() {
   const inVista = vPly < nPly;
   const shownFen = inVista ? (vPly === 0 ? verbose[0].before : verbose[vPly - 1].after) : fen;
   const shownLast: [string, string] | null = inVista ? (vPly > 0 ? [verbose[vPly - 1].from, verbose[vPly - 1].to] : null) : lastMove;
-  const vai = (p: number) => setVista(p >= nPly ? null : Math.max(0, p));
-  const R2 = useRef({ vPly, nPly, phase });
-  R2.current = { vPly, nPly, phase };
+  const vai = (p: number) => {
+    setProva(null);
+    setVista(p >= nPly ? null : Math.max(0, p));
+  };
+  const boardFen = prova ? prova.fens[prova.idx] : shownFen;
+  const boardLast = prova ? (prova.idx > 0 ? prova.last[prova.idx - 1] : shownLast) : shownLast;
+  /** frecce avanti/indietro: dentro la variante si muovono nella variante */
+  const passo = (d: -1 | 1) => {
+    if (prova) {
+      const i = prova.idx + d;
+      if (i < 0) return vai(prova.base - 1);
+      if (i <= prova.sans.length) setProva({ ...prova, idx: i });
+      return;
+    }
+    vai(vPly + d);
+  };
+  function onProvaMove(uci: string) {
+    const c = new Chess(boardFen);
+    const m = tryMove(c, uci);
+    if (!m) return;
+    playSound(soundFor(m.san) as 'move', settings.sound);
+    const p = prova ?? { base: vPly, fens: [shownFen], sans: [], last: [] as [string, string][], caps: [] as (string | null)[], idx: 0 };
+    const k = p.idx;
+    setProva({ base: p.base, fens: [...p.fens.slice(0, k + 1), c.fen()], sans: [...p.sans.slice(0, k), m.san], last: [...p.last.slice(0, k), [m.from, m.to]], caps: [...p.caps.slice(0, k), m.captured ? m.color + m.captured : null], idx: k + 1 });
+  }
+  function rispostaMotore() {
+    const uci = provaEval?.fen === boardFen ? provaEval.line?.pv[0] : undefined;
+    if (uci) onProvaMove(uci);
+  }
+  // valutazione del motore nella variante
+  useEffect(() => {
+    if (!prova || phase !== 'over') return;
+    const f = boardFen;
+    let vivo = true;
+    const eng = getEngine('analisi');
+    eng.cancelAll();
+    setProvaEval({ fen: f, line: null });
+    if (new Chess(f).isGameOver()) return;
+    eng.analyse(f, { depth: 14 }).then((l) => vivo && setProvaEval({ fen: f, line: l[0] ?? null }));
+    return () => {
+      vivo = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [boardFen, !!prova, phase]);
+  useEffect(() => {
+    if (phase !== 'over') setProva(null);
+  }, [phase]);
+  const provaLine = prova && provaEval?.fen === boardFen ? provaEval.line : null;
+  const R2 = useRef({ vPly, nPly, phase, passo, vai });
+  R2.current = { vPly, nPly, phase, passo, vai };
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const t = e.target as HTMLElement;
       if (R2.current.phase === 'setup' || t.tagName === 'INPUT' || t.tagName === 'TEXTAREA') return;
-      const { vPly: v, nPly: n } = R2.current;
-      const to = e.key === 'ArrowLeft' ? v - 1 : e.key === 'ArrowRight' ? v + 1 : e.key === 'ArrowUp' ? 0 : e.key === 'ArrowDown' ? n : null;
-      if (to === null) return;
+      const { nPly: n, passo: ps, vai: va } = R2.current;
+      if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.key)) return;
       e.preventDefault();
-      setVista(to >= n ? null : Math.max(0, to));
+      if (e.key === 'ArrowLeft') ps(-1);
+      else if (e.key === 'ArrowRight') ps(1);
+      else va(e.key === 'ArrowUp' ? 0 : n);
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
@@ -435,9 +486,10 @@ export default function Play() {
   verbose.slice(0, vPly).forEach((m) => {
     if (m.captured) presi[m.color as Color].push(m.captured);
   });
+  if (prova) prova.caps.slice(0, prova.idx).forEach((x) => x && presi[x[0] as Color].push(x[1]));
   const ORD = 'qrbnp';
   (['w', 'b'] as Color[]).forEach((c) => presi[c].sort((a, b) => ORD.indexOf(a) - ORD.indexOf(b)));
-  const mat = material(shownFen);
+  const mat = material(boardFen);
   const diff = mat.w - mat.b;
   const oppColor = other(uc);
   const strip = (c: Color, top: boolean) => {
@@ -472,16 +524,23 @@ export default function Play() {
       <div className="board-col">
         {strip(oppColor, true)}
         <div className="board-row">
-          {showEval && phase !== 'setup' && <EvalBar score={posEval?.lines[0]?.score ?? { cp: 0 }} orientation={orientation} />}
-          <Board fen={shownFen} orientation={orientation} movable={phase === 'playing' && !pending && !inVista ? orientation : null} lastMove={shownLast} shapes={inVista ? [] : shapes} onMove={onUserMove} />
+          {((showEval && phase !== 'setup') || prova) && <EvalBar score={prova ? provaLine?.score ?? { cp: 0 } : posEval?.lines[0]?.score ?? { cp: 0 }} orientation={orientation} />}
+          <Board
+            fen={boardFen}
+            orientation={orientation}
+            movable={phase === 'over' ? 'both' : phase === 'playing' && !pending && !inVista ? orientation : null}
+            lastMove={boardLast}
+            shapes={prova ? (provaLine?.pv[0] ? [arrow(provaLine.pv[0], 'blue')] : []) : inVista ? [] : shapes}
+            onMove={phase === 'over' ? onProvaMove : onUserMove}
+          />
         </div>
         {strip(uc, false)}
         {phase !== 'setup' && (
-          <div className={`navbar ${inVista ? 'in-vista' : ''}`}>
+          <div className={`navbar ${inVista || prova ? 'in-vista' : ''}`}>
             <button className="btn" onClick={() => vai(0)} disabled={vPly === 0} aria-label="Inizio"><ChevronsLeft size={20} /></button>
-            <button className="btn" onClick={() => vai(vPly - 1)} disabled={vPly === 0} aria-label="Indietro"><ChevronLeft size={20} /></button>
-            <button className="btn" onClick={() => vai(vPly + 1)} disabled={!inVista} aria-label="Avanti"><ChevronRight size={20} /></button>
-            <button className={`btn ${inVista ? 'primary' : ''}`} onClick={() => vai(nPly)} disabled={!inVista} aria-label="Posizione attuale"><ChevronsRight size={20} />{inVista && ' Torna alla partita'}</button>
+            <button className="btn" onClick={() => passo(-1)} disabled={!prova && vPly === 0} aria-label="Indietro"><ChevronLeft size={20} /></button>
+            <button className="btn" onClick={() => passo(1)} disabled={prova ? prova.idx >= prova.sans.length : !inVista} aria-label="Avanti"><ChevronRight size={20} /></button>
+            <button className={`btn ${inVista || prova ? 'primary' : ''}`} onClick={() => vai(nPly)} disabled={!inVista && !prova} aria-label="Posizione attuale"><ChevronsRight size={20} />{(inVista || prova) && ' Torna alla partita'}</button>
           </div>
         )}
       </div>
@@ -587,6 +646,37 @@ export default function Play() {
               </div>
             )}
 
+            {phase === 'over' && (
+              <div className="prova-box">
+                <div className="prova-head"><FlaskConical size={18} /> <b>{prova ? 'Variante di prova' : 'Prova altre mosse'}</b></div>
+                {!prova ? (
+                  <p className="muted small">Torna indietro con le frecce e muovi i pezzi sulla scacchiera (per entrambi i colori) per vedere cosa poteva succedere. La partita non cambia.</p>
+                ) : (
+                  <>
+                    <div className="prova-line">
+                      <span className="muted">Dalla mossa {Math.floor(prova.base / 2) + 1}{prova.base % 2 ? '…' : '.'}</span>{' '}
+                      {prova.sans.map((san, i) => (
+                        <button key={i} className={`prova-mv ${i + 1 === prova.idx ? 'on' : ''}`} onClick={() => setProva({ ...prova, idx: i + 1 })}>{figurine(san)}</button>
+                      ))}
+                    </div>
+                    <div className="muted small">
+                      {new Chess(boardFen).isCheckmate()
+                        ? 'Scacco matto.'
+                        : new Chess(boardFen).isGameOver()
+                          ? 'Partita finita.'
+                          : provaLine
+                            ? `Motore: ${scoreText(provaLine.score)} · migliore ${figurine(sanOf(boardFen, provaLine.pv[0]))}`
+                            : 'Il motore sta pensando…'}
+                    </div>
+                    <div className="row gap">
+                      <button className="btn" onClick={rispostaMotore} disabled={!provaLine?.pv[0]}><Cpu size={16} /> Mossa del motore</button>
+                      <button className="btn ghost" onClick={() => vai(prova.base)}>Annulla la variante</button>
+                    </div>
+                  </>
+                )}
+              </div>
+            )}
+
             <div className="coach">
               {busy === 'coach' && <div className="coach-msg info">L’allenatore sta guardando la posizione…</div>}
               {msgs.map((m) => (
@@ -602,7 +692,7 @@ export default function Play() {
               vuoto="L’insegnante commenterà le tue mosse. Puoi anche fargli domande."
             />
 
-            <MoveList moves={hist.map((san) => ({ san }))} ply={vPly} onSelect={vai} />
+            <MoveList moves={hist.map((san) => ({ san }))} ply={prova ? prova.base : vPly} onSelect={vai} />
 
             {phase === 'playing' && (
               <div className="toolbar">
