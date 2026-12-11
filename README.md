@@ -2,7 +2,7 @@
 
 La mia palestra di scacchi personale, tutta nel browser: gioca contro un computer che si adatta a te e ti allena, rivedi le partite mossa per mossa, risolvi puzzle infiniti e ripassa i tuoi errori.
 
-**Usala qui:** https://dalloooooooooo.github.io/jolly-rook/ — sul telefono: Condividi → «Aggiungi alla schermata Home».
+**Usala qui:** https://dalloooooooooo.github.io/therooook/ — sul telefono: Condividi → «Aggiungi alla schermata Home».
 
 - **Gioca** contro Stockfish adattivo, con allenatore che spiega gli errori e fa riprovare
 - **Revisione** delle partite con classificazione delle mosse, precisione e spiegazioni in italiano
