@@ -305,7 +305,7 @@ cg-board square.check { background: radial-gradient(ellipse at center, rgba(255,
 /* l'icona è lo sfondo della card: grande, sfumata, tagliata in basso a destra */
 .tile { overflow: hidden; min-height: 128px; justify-content: flex-end; isolation: isolate; }
 .tile > div:not(.tile-ico) { position: relative; z-index: 1; }
-.tile-ico { position: absolute; right: -18px; bottom: -26px; z-index: 0; line-height: 0; opacity: 0.2; transform: rotate(-12deg); transition: transform 0.25s, opacity 0.25s; pointer-events: none; }
+.tile-ico { position: absolute; right: 6px; bottom: -6px; z-index: 0; line-height: 0; opacity: 0.2; transform: rotate(-12deg); transition: transform 0.25s, opacity 0.25s; pointer-events: none; }
 .tile:hover .tile-ico { opacity: 0.32; transform: rotate(-6deg) scale(1.06); }
 .tile.play { background: radial-gradient(120% 110% at 100% 100%, rgba(227, 176, 75, 0.16), transparent 60%), var(--panel); }
 .tile.puzzle { background: radial-gradient(120% 110% at 100% 100%, rgba(108, 182, 232, 0.16), transparent 60%), var(--panel); }
