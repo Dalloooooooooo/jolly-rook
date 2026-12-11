@@ -3,6 +3,7 @@ import App from './App';
 import '@fontsource-variable/inter';
 import '@fontsource-variable/fraunces';
 import './styles.css';
+import { cloudStart } from './cloud';
 
 // Versione pubblicata (GitHub Pages): il service worker rende l'app installabile, offline
 // e "isolata" (serve a Stockfish multi-thread). Al primo avvio ricarica una volta la pagina.
@@ -14,5 +15,7 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator && window.isSecureConte
     }
   });
 }
+
+cloudStart();
 
 createRoot(document.getElementById('root')!).render(<App />);

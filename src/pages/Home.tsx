@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Download, Microscope, Puzzle, Repeat, Swords, Trash2 } from 'lucide-react';
+import { Cloud, LogOut, Download, Microscope, Puzzle, Repeat, Swords, Trash2 } from 'lucide-react';
+import { cloudConfigured, cloudSignIn, cloudSignOut, useCloud } from '../cloud';
 import { AI_MODELS, aiCached, aiDelete, aiLoad, aiSupported, useAi } from '../ai';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db, exportAll, getRating, importAll, saveSettings, type Settings as S } from '../db';
@@ -115,6 +116,7 @@ export function Settings() {
   return (
     <div className="page narrow">
       <h1>Impostazioni</h1>
+      <AccountCard />
       <div className="card form">
         <label className="field">
           <span>Nome utente chess.com</span>
@@ -223,6 +225,38 @@ function AiSettings() {
           </button>
         )}
       </div>
+    </div>
+  );
+}
+
+function AccountCard() {
+  const c = useCloud();
+  if (!cloudConfigured) return null;
+  return (
+    <div className="card">
+      <b>Account</b>
+      {c.phase === 'dentro' ? (
+        <>
+          <div className="account-row">
+            {c.photo && <img src={c.photo} alt="" referrerPolicy="no-referrer" crossOrigin="anonymous" onError={(e) => (e.currentTarget.style.display = 'none')} />}
+            <div>
+              <b>{c.name ?? 'Account Google'}</b>
+              <div className="tiny muted">{c.email}</div>
+            </div>
+          </div>
+          <p className="small muted" style={{ marginTop: 0 }}>
+            <Cloud size={14} style={{ verticalAlign: '-2px' }} /> Impostazioni e nomi utente sono salvati nel tuo account{c.syncedAt ? ' e aggiornati' : ''}.
+          </p>
+          {c.error && <p className="small err">{c.error}</p>}
+          <button className="btn ghost" onClick={cloudSignOut}><LogOut size={15} /> Esci</button>
+        </>
+      ) : (
+        <>
+          <p className="small muted" style={{ marginTop: 0 }}>Accedi con Google per ritrovare impostazioni e nomi utente di chess.com e lichess su tutti i tuoi dispositivi.</p>
+          {c.phase === 'errore' && <p className="small err">{c.error}</p>}
+          <button className="btn primary" onClick={cloudSignIn} disabled={c.phase === 'carico'}>Accedi con Google</button>
+        </>
+      )}
     </div>
   );
 }
