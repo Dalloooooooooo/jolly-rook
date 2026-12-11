@@ -37,21 +37,21 @@ export default function Home() {
       )}
       <div className="tiles">
         <a className="tile play" href="#/gioca">
-          <div className="tile-ico"><Swords size={24} /></div>
+          <div className="tile-ico" aria-hidden="true"><Swords size={128} strokeWidth={1.4} /></div>
           <div>
             <b>Gioca</b>
             <div className="muted small">Computer adattivo ≈{Math.round(play.r)}</div>
           </div>
         </a>
         <a className="tile puzzle" href="#/puzzle">
-          <div className="tile-ico"><Puzzle size={24} /></div>
+          <div className="tile-ico" aria-hidden="true"><Puzzle size={128} strokeWidth={1.4} /></div>
           <div>
             <b>Puzzle</b>
             <div className="muted small">{Math.round(puzzle.r)} · oggi {today.filter((a) => a.ok).length}/{today.length}</div>
           </div>
         </a>
         <a className="tile errors" href="#/errori">
-          <div className="tile-ico"><Repeat size={24} /></div>
+          <div className="tile-ico" aria-hidden="true"><Repeat size={128} strokeWidth={1.4} /></div>
           <div>
             <b>I miei errori</b>
             <div className="muted small">{due ? `${due} da ripassare oggi` : 'nulla in scadenza'}</div>
@@ -59,7 +59,7 @@ export default function Home() {
           {due > 0 && <span className="badge">{due}</span>}
         </a>
         <a className="tile analysis" href="#/analisi">
-          <div className="tile-ico"><Microscope size={24} /></div>
+          <div className="tile-ico" aria-hidden="true"><Microscope size={128} strokeWidth={1.4} /></div>
           <div>
             <b>Analisi libera</b>
             <div className="muted small">Stockfish 19 sulla scacchiera</div>
