@@ -19,12 +19,9 @@ export default function Home() {
   const q = useQueue();
   const p = useMemo(() => computeProfile(games ?? [], attempts ?? []), [games, attempts]);
   const today = (attempts ?? []).filter((a) => a.date > new Date().setHours(0, 0, 0, 0));
-  const ora = new Date().getHours();
-  const saluto = ora < 13 ? 'Buongiorno' : ora < 18 ? 'Buon pomeriggio' : 'Buonasera';
 
   return (
     <div className="page">
-      <h1>{saluto}{settings.chesscomUser ? `, ${settings.chesscomUser}` : ''}</h1>
       {!games?.length && (
         <div className="card hero">
           <b>Per iniziare</b>
@@ -115,7 +112,6 @@ export function Settings() {
 
   return (
     <div className="page narrow">
-      <h1>Impostazioni</h1>
       <AccountCard />
       <div className="card form">
         <label className="field">

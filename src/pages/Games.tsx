@@ -75,7 +75,6 @@ export default function Games() {
 
   return (
     <div className="page">
-      <h1>Le mie partite</h1>
       <div className="grid2">
         <div className="card">
           <b>Importa da</b>

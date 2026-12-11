@@ -22,7 +22,6 @@ export default function Profile() {
 
   return (
     <div className="page">
-      <h1>Il mio stile</h1>
       {p.analyzed < 3 && (
         <div className="card warn">
           Ho {p.analyzed} partite analizzate: per un profilo affidabile ne servono almeno 10. <a href="#/partite">Importa le tue partite da chess.com</a> o <a href="#/gioca">gioca contro il computer</a>.

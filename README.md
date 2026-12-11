@@ -1,18 +1,18 @@
 # THEROOOK!
 
-La mia palestra di scacchi personale, tutta nel browser: gioca contro un computer che si adatta a te e ti allena, rivedi le partite mossa per mossa, risolvi puzzle infiniti e ripassa i tuoi errori.
+A personal chess trainer that runs entirely in the browser.
 
-**Usala qui:** https://dalloooooooooo.github.io/therooook/ — sul telefono: Condividi → «Aggiungi alla schermata Home».
+**Play it:** https://dalloooooooooo.github.io/therooook/
 
-- **Gioca** contro Stockfish adattivo, con allenatore che spiega gli errori e fa riprovare
-- **Revisione** delle partite con classificazione delle mosse, precisione e spiegazioni in italiano
-- **Puzzle** dal database Lichess (CC0), per livello e per tema, Rush da 3 minuti
-- **I miei errori**: ogni errore grave diventa un esercizio con ripasso dilazionato
-- **Import** da chess.com e lichess (solo dati pubblici) o PGN
-- **Il mio stile**: punti forti e deboli, aperture, abitudini
+- Play an adaptive Stockfish opponent with a coach
+- Game reviews with move classification and accuracy
+- Lichess puzzles, plus drills built from your own mistakes
+- Import games from chess.com and lichess
+- Style profile and tips on what to work on
 
-I dati restano nel browser del dispositivo (IndexedDB). Per spostarli: Impostazioni → Esporta / Ripristina backup.
+```
+npm install
+npm run dev
+```
 
-Sviluppo: `npm install && npm run dev` (oppure doppio clic su `Avvia THEROOOK.command`). Per pubblicare una nuova versione: `npm run pubblica`. Altri dettagli in [LEGGIMI.md](LEGGIMI.md).
-
-Licenza GPL-3.0 (usa Stockfish e chessground, entrambi GPL).
+GPL-3.0 (Stockfish and chessground are GPL).
